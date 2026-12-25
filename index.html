@@ -2,11 +2,11 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qlnmqA0lttrRmONjGVsacF3g5v/l5oePJ6VltMuyMvI=' 'sha256-dldLuM8OZTFl0yZul8kO+poNHTqJpgMciM46YRCdIdg='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Klar</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';img-src 'self' data:;object-src 'none';base-uri 'none';form-action 'none'">
 <meta name="robots" content="noindex">
-<meta name="referrer" content="no-referrer">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121514">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -165,8 +165,8 @@ label{display:block;font-weight:600;font-size:15px;margin:16px 0 6px}
 </style>
 </head>
 <body data-tab="heute">
-<div id="app"></div>
-<nav aria-label="Seiten"><div>
+<div id="saveWarning" role="alert" style="position:sticky;top:0;z-index:99;background:var(--bad);color:white;padding:12px" hidden></div><div id="app"></div>
+<nav hidden aria-label="Seiten"><div>
 <a href="#heute"><svg class="i" viewBox="0 0 24 24"><path d="M2.500 19 9 8l4 6.500 2.500-3.500 6 8zM17 6.500h.01"/><circle cx="17.500" cy="5.500" r="2"/></svg>Heute</a>
 <a href="#rauchen"><svg class="i" viewBox="0 0 24 24"><path d="M3 15h13v4H3zM19 15v4M21.500 15v4M16 11c0-3 3-2 3-5M20 11c0-2 1.500-2 1.500-4"/></svg>Rauchen</a>
 <a href="#alkohol"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h10l-.6 6.500a4.400 4.400 0 0 1-8.800 0zM12 14v7M8.500 21h7M7.300 7.500h9.400"/></svg>Alkohol</a>
@@ -265,7 +265,117 @@ function merge(e,c){let ch=false;
   for(const k of['rauchen','alkohol','app']){const o=cleanC(k,c?.[k]);if(o&&(!S.c[k]||o.u>S.c[k].u)){S.c[k]=o;ch=true}}
   if(ch)L$={};return ch}
 let L$={};
-const cache=()=>{L$={};try{localStorage.setItem(LS,JSON.stringify(S));stored=true}catch{stored=false}};
+/* Schlüssel und Passwort werden nie im Browser gespeichert. */
+const vaultName='klar.v3', oldKeys=[LS,'tracker.rauchen.settings','tracker.rauchen.days','tracker.rauchen.last','tracker.alkohol.v1','tracker.liegestuetze.log','tracker.app.pause','tracker.app.seen','tracker.app.bak'];
+const utf=new TextEncoder(), random=n=>crypto.getRandomValues(new Uint8Array(n));
+function encode(bytes){
+  let s='';
+  for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(s)
+}
+const decode=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+async function derive(password,salt){
+  if(salt.length!==16)throw Error();
+  const base=await crypto.subtle.importKey('raw',utf.encode(password),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,
+    {name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+}
+let secret,salt,extras={},lastRaw=null,writes=Promise.resolve();
+async function seal(text){
+  const iv=random(12);
+  const bytes=await crypto.subtle.encrypt({name:'AES-GCM',iv},secret,utf.encode(text));
+  return JSON.stringify({klar:3,salt:encode(salt),iv:encode(iv),data:encode(new Uint8Array(bytes))})
+}
+async function openVault(box,password){
+  if(box.klar!==3)throw Error();
+  const salt=decode(box.salt),iv=decode(box.iv);
+  if(iv.length!==12)throw Error();
+  const key=await derive(password,salt);
+  const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,decode(box.data));
+  const data=JSON.parse(new TextDecoder().decode(bytes));
+  if(!data?.e||!data.c)throw Error();
+  return {data,key,salt}
+}
+function snapshot(){return JSON.stringify({...S,extras})}
+async function persist(text){
+  const raw=await seal(text);
+  if(localStorage.getItem(vaultName)!==lastRaw)throw Error();
+  localStorage.setItem(vaultName,raw);
+  lastRaw=raw
+}
+function cache(){
+  L$={};
+  if(!secret)return;
+  const text=snapshot(),banner=$('#saveWarning');
+  writes=writes.then(()=>persist(text)).then(()=>{
+    stored=true;banner.hidden=true
+  }).catch(()=>{
+    stored=false;banner.hidden=false;
+    banner.textContent='Nicht gespeichert. Speicher voll, Daten gelöscht oder andere Sitzung aktiv. Jetzt Datei sichern!'
+  })
+}
+function unlockScreen(){
+  const root=$('#app');
+  let old;
+  try{
+    if(!crypto.subtle)throw Error();
+    lastRaw=localStorage.getItem(vaultName);
+    old=oldKeys.filter(k=>localStorage.getItem(k)!==null)
+  }catch{root.textContent='Klar braucht HTTPS und Zugriff auf den lokalen Browserspeicher.';return}
+  const create=lastRaw===null,migrate=create&&old.length;
+  root.innerHTML=`<main class="home ob"><form class="fm" id="unlock" style="display:grid;gap:14px;padding-top:12vh">
+    <h1>${create?'Klar einrichten':'Klar entsperren'}</h1>
+    <p>${create?'Deine Daten werden in diesem Browser verschlüsselt. Wähle ein eigenes langes Passwort. Ohne Passwort gibt es keine Wiederherstellung.':'Gib dein lokales Passwort ein.'}</p>
+    ${migrate?'<p>Vorhandene Klar-Daten werden nach erfolgreicher Verschlüsselung durch die verschlüsselte Fassung ersetzt. Schließe vorher andere Klar-Tabs.</p>':''}
+    <label for="pass">Passwort${create?' (mindestens 12 Zeichen)':''}</label>
+    <input id="pass" type="password" autocomplete="off" required>
+    ${create?'<label for="repeat">Passwort wiederholen</label><input id="repeat" type="password" autocomplete="off" required>':''}
+    <p role="alert" id="problem" style="color:var(--bad)"></p>
+    <button class="cta">${create?(migrate?'Übernehmen und verschlüsseln':'Verschlüsselt starten'):'Entsperren'}</button>
+    ${create?'<p class="sm mut">Schon eine Datei? Richte zuerst ein lokales Passwort ein und wähle danach „Ich habe schon eine Sicherung“. Vor dem Löschen der Browserdaten immer eine aktuelle Datei sichern.</p>':''}
+    </form></main>`;
+  $('#unlock').onsubmit=async e=>{
+    e.preventDefault();e.stopPropagation();
+    const button=$('#unlock button'),problem=$('#problem'),pw=$('#pass').value;
+    if(button.disabled)return;
+    if(create&&(pw.trim().length<12||pw!==$('#repeat').value)){
+      problem.textContent='Bitte mindestens 12 Zeichen und zweimal dasselbe Passwort eingeben.';return
+    }
+    button.disabled=true;problem.textContent='Bitte warten …';
+    try{
+      if(create){
+        const original=new Map(old.map(k=>[k,localStorage.getItem(k)]));
+        const get=k=>JSON.parse(original.get(k)??'null');
+        const prior=get(LS)??legacy(get);
+        merge(prior.e,prior.c);
+        if(Object.keys(prior.e||{}).length!==Object.keys(S.e).length ||
+           Object.keys(prior.c||{}).length!==Object.keys(S.c).length)throw Error();
+        review=!original.has(LS)&&!!S.c.rauchen;
+        for(const k of old)if(k.startsWith('tracker.app.')&&k!==LS)extras[k]=get(k);
+        if(old.some(k=>!k.startsWith('tracker.app.')))extras.legacy=Object.fromEntries(old.filter(k=>!k.startsWith('tracker.app.')).map(k=>[k,get(k)]));
+        salt=random(16);secret=await derive(pw,salt);
+        const text=snapshot();
+        const raw=await seal(text);
+        if(JSON.stringify((await openVault(JSON.parse(raw),pw)).data)!==text)throw Error();
+        if(localStorage.getItem(vaultName)!==null||oldKeys.some(k=>localStorage.getItem(k)!==(original.get(k)??null)))throw Error();
+        localStorage.setItem(vaultName,raw);
+        if(localStorage.getItem(vaultName)!==raw)throw Error();
+        lastRaw=raw;
+        for(const k of old)if(localStorage.getItem(k)===original.get(k))localStorage.removeItem(k)
+      }else{
+        const result=await openVault(JSON.parse(lastRaw),pw);
+        secret=result.key;salt=result.salt;extras=result.data.extras||{};
+        merge(result.data.e,result.data.c)
+      }
+      pref={...pref,...extras['tracker.app.pause']}
+    }catch{
+      problem.textContent=create?'Einrichtung fehlgeschlagen. Speicher prüfen und Seite neu laden.':'Passwort falsch oder Daten beschädigt.';
+      button.disabled=false;return
+    }
+    start()
+  }
+}
+
 const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
 const cfg=k=>S.c[k]&&!S.c[k].x?S.c[k]:null;
 /* Listen je Bereich, zwischengespeichert bis zur nächsten Änderung */
@@ -276,7 +386,7 @@ const val=e=>e.k==='rauchen'?packs()?1:e.g:e.k==='alkohol'?DR[e.d][2]:e.n;
 function put(o){const id=uid();S.e[id]={...o,u:Date.now()};changed();return id}
 function del(id){S.e[id]={...S.e[id],x:1,u:Date.now()};changed()}
 function undel(id){const{x,...o}=S.e[id];S.e[id]={...o,u:Date.now()};changed()}
-function changed(){cache();render();push()}
+function changed(){cache();render()}
 
 /* Alte Seiten (Version 1) übernehmen */
 function legacy(get){
@@ -291,40 +401,6 @@ function legacy(get){
   const l=get('tracker.liegestuetze.log')||{};
   for(const k of Object.keys(l).filter(isK))l[k].forEach((s,i)=>{const[h,m]=String(s.t||'12:00').split(':').map(Number);e['p'+k+'-'+i]={k:'liegestuetze',t:noon(k)-12*H+(h||0)*H+(m||0)*MIN,n:s.n,u}});
   return{e,c}}
-function load(){
-  let had=false;
-  try{const r=JSON.parse(localStorage.getItem(LS));if(r){merge(r.e,r.c);had=true}}catch{}
-  if(!had)try{const o=legacy(k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}});if(merge(o.e,o.c)){review=!!o.c.rauchen;cache()}}catch{}
-}
-
-/* ---------- Abgleich zwischen Geräten (nur wenn als Artifact geöffnet) ---------- */
-let col=null,remote={},live=false,busy=false,again=false,sync='';
-async function connect(){
-  if(!self.claude?.use)return;
-  const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);const id=await user?.id();
-  if(!db||!id){cloud=false;return refresh()}
-  col=db.collection('data/users/'+id);
-  col.onSnapshot(q=>{let ch=false;
-    for(const d of q.docs){const b=d.data();if(!q.metadata.fromCache)remote[d.id]=JSON.stringify(b);ch=merge(b.e,b.c)||ch}
-    if(!q.metadata.fromCache)live=true;
-    if(ch){cache();if(onb&&!needOnb())onb=null;if(!onb||onb.step===0)render()}
-    if(live&&!q.metadata.hasPendingWrites)push()},()=>{live=false;sync='Abgleich zurzeit nicht möglich. Deine Einträge bleiben auf diesem Gerät.'});
-}
-const canon=o=>o&&typeof o==='object'?Array.isArray(o)?o.map(canon):Object.fromEntries(Object.keys(o).sort().map(k=>[k,canon(o[k])])):o;
-const same=(a,b)=>a&&JSON.stringify(canon(JSON.parse(a)))===JSON.stringify(canon(b));
-let pt;
-function push(){pt??=setTimeout(()=>{pt=null;flush()},700)}
-async function flush(){
-  if(!live)return;if(busy){again=true;return}busy=true;
-  try{
-    const docs={};if(Object.keys(S.c).length)docs.einstellungen={c:S.c};
-    for(const id in S.e){const m='m-'+key(S.e[id].t).slice(0,7);(docs[m]??={e:{}}).e[id]=S.e[id]}
-    for(const m in docs){const b=JSON.parse(JSON.stringify(docs[m]));if(same(remote[m],b))continue;await col.doc(m).set(b);remote[m]=JSON.stringify(b)}
-    sync='Mit deinem Claude-Konto abgeglichen.'
-  }catch(e){sync='Letzter Abgleich fehlgeschlagen. Deine Einträge bleiben auf diesem Gerät.'}
-  busy=false;if(again){again=false;push()}
-}
-
 /* ---------- Berechnungen ---------- */
 function clock(k){const c=cfg(k);if(!c)return null;const l=list(k).filter(e=>e.t>=c.start);
   const last=Math.max(c.start,...l.map(e=>e.t)),now=Date.now();let best=0,p=c.start;
@@ -533,19 +609,18 @@ function trophies(){const on=mods(),G=[],add=(n,v,ts,u)=>G.push({n,v,ts,u});
   if(on.some(k=>k!=='liegestuetze'&&cfg(k)))add('Gespart',savedAll(),[10,25,50,100,250,500,1000,2500],'€');return G}
 const tn=(g,t)=>g.u?eur(t).replace(/,00/,''):nf(t);
 const reached=()=>trophies().flatMap(g=>g.ts.filter(t=>g.v>=t).map(t=>({id:g.n+t,x:g.n+': '+tn(g,t)})));
-const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const lsGet=k=>extras[k],lsSet=(k,v)=>{extras[k]=v;cache()};
 let seen=null;
 function news(){let o='';const r=reached();seen??=lsGet('tracker.app.seen');if(!Array.isArray(seen)){seen=r.map(x=>x.id);lsSet('tracker.app.seen',seen)}
   const n=r.filter(x=>!seen.includes(x.id));
   if(n.length)o+=`<div class="rest"><div class="row" style="align-items:center"><div><p class="sm" style="font-weight:600">Neuer Erfolg</p><p style="font-size:20px;font-weight:800;line-height:1.2">${n.slice(-2).map(x=>x.x).join('<br>')}</p></div><button type="button" data-do="seen">Super</button></div></div>`;
-  if(backupDue())o+=`<div class="rest"><p style="font-weight:700">Zeit für eine Sicherung</p><p class="sm" style="margin:2px 0 12px">Deine Einträge liegen nur auf diesem Gerät. Wenn du die App oder die Browserdaten löschst, sind sie weg.</p><div style="display:flex;gap:8px"><button type="button" data-do="export">Jetzt sichern</button><button type="button" data-do="later">Später</button></div></div>`;
+  if(backupDue())o+=`<div class="rest"><p style="font-weight:700">Zeit für eine Sicherung</p><p class="sm" style="margin:2px 0 12px">Vor dem Löschen der Browserdaten eine aktuelle verschlüsselte Datei unter „Auf meinem iPhone“ sichern.</p><div style="display:flex;gap:8px"><button type="button" data-do="export">Jetzt sichern</button><button type="button" data-do="later">Später</button></div></div>`;
   return o}
 /* Nur in der eigenständigen Fassung, solange sie noch im Browser statt vom Startbildschirm läuft */
 const inBrowser=!!$('link[rel=manifest]')&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches;
 const installHint=()=>inBrowser?`<div class="rest" id="inst"><p style="font-weight:700">Erst installieren, dann eintragen</p><p class="sm" style="margin-top:2px">Tippe in Safari auf Teilen (eventuell unter „…“), dann auf „Zum Home-Bildschirm“, und öffne Klar von dort. Die installierte App hat ihren eigenen Speicher: Was du hier im Browser einträgst, fehlt dort.</p></div>`:'';
-/* Erinnerung nur ohne Abgleich: ab 20 Einträgen, dann alle 14 Tage */
-let cloud=!!self.claude?.use;
-function backupDue(){if(cloud)return false;const now=Date.now(),b=lsGet('tracker.app.bak');if(typeof b==='number')return now-b>14*D;return Object.keys(S.e).length>=20}
+/* Ab dem ersten Eintrag täglich an eine lokale Datei erinnern */
+function backupDue(){const now=Date.now(),b=lsGet('tracker.app.bak');if(typeof b==='number')return now-b>D;return Object.keys(S.e).length>0}
 function trophyList(){const G=trophies();if(!G.length)return'';const N=G.map(g=>({...g,t:g.ts.find(t=>g.v<t)})),nx=N.filter(g=>g.t).sort((a,b)=>b.v/b.t-a.v/a.t).slice(0,2),cnt=G.reduce((a,g)=>a+g.ts.filter(t=>g.v>=t).length,0);
   return`<section><h2>Nächste Erfolge</h2>${nx.map(g=>`<div style="margin-bottom:18px"><div class="row"><b>${g.n}: ${tn(g,g.t)}</b><span class="sm mut">${g.u?eur(g.v):nf(g.v)}</span></div><div class="bar" style="margin:8px 0 0;background:var(--soft)"><i style="width:${Math.max(2,g.v/g.t*100)}%"></i></div></div>`).join('')}
   <details id="d-troph"><summary>Alle Erfolge (${cnt} erreicht)</summary>${G.map(g=>`<p style="font-weight:600;margin-top:10px">${g.n}</p><div class="chips" style="margin:8px 0 14px">${g.ts.map(t=>`<span style="border-radius:22px;padding:6px 13px;font-weight:600;font-size:14px;${g.v>=t?'background:var(--acc);color:var(--on)':'background:var(--soft);color:var(--mut)'}">${tn(g,t)}</span>`).join('')}</div>`).join('')}</details></section>`}
@@ -565,8 +640,8 @@ const saveFields=()=>{const g=cfg('app')?.goal;return`<div class="two">${fld('gn
 const readWhy=()=>$('#wy').value.split('\n'),readGoal=()=>num($('#ge')?.value,0,1e6,0)>=1?{n:$('#gn').value.trim()||'Mein Wunsch',e:$('#ge').value}:undefined;
 
 /* ---------- Pausentimer ---------- */
-let rest=null,pref={len:90,snd:true},ac=null;try{pref={...pref,...JSON.parse(localStorage.getItem('tracker.app.pause'))}}catch{}
-const savePref=()=>{try{localStorage.setItem('tracker.app.pause',JSON.stringify(pref))}catch{}};
+let rest=null,pref={len:90,snd:true},ac=null;
+const savePref=()=>lsSet('tracker.app.pause',pref);
 function startRest(){rest={end:Date.now()+pref.len*1e3,len:pref.len};try{ac??=new(self.AudioContext||self.webkitAudioContext)();ac.resume()}catch{}}
 function beep(){try{navigator.vibrate?.([200,100,200])}catch{}if(!pref.snd||!ac)return;try{[0,.25].forEach(o=>{const a=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+o;a.frequency.value=880;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);a.connect(g).connect(ac.destination);a.start(t);a.stop(t+.2)})}catch{}}
 function restTick(){const e=$('#rt');if(!rest||!e)return;const l=Math.ceil((rest.end-Date.now())/1e3);
@@ -676,13 +751,14 @@ settings(){const c=cfg(tab)||{};let o='';
   if(FIELDS[tab])o=head(cfg(tab)?MODS.find(m=>m[0]===tab)[1]+' einstellen':MODS.find(m=>m[0]===tab)[1]+' einrichten')+(review&&tab==='rauchen'?'<p>Deine alten Einträge sind übernommen. Prüfe bitte die Werte.</p>':'')+FIELDS[tab](c)+'<button class="cta" data-save="cfg">Speichern</button>';
   else if(tab==='liegestuetze')o=head('Einstellungen')+'<p>Für Liegestütze gibt es nichts einzustellen, jeder Satz zählt.</p>';
   else o=head('Einstellungen')+`<p style="font-weight:600">Diese Bereiche nutzt du</p><div class="chips">${MODS.map(([m,n])=>`<button type="button" data-mod="${m}" aria-pressed="${mods().includes(m)}">${n}</button>`).join('')}</div><p class="sm mut" style="margin-top:8px">Ausgeblendete Bereiche behalten ihre Einträge.</p><button type="button" class="sec" data-open="why">Gründe bearbeiten</button><button type="button" class="sec" data-open="save">Sparziel bearbeiten</button>`;
-  return o+`<h2 style="margin-top:32px">Daten</h2><p class="sm mut">${stored?'':'Dieser Browser speichert nichts dauerhaft. '}${sync||(live?'Mit deinem Claude-Konto abgeglichen.':'Gespeichert nur auf diesem Gerät.')}</p><button type="button" class="sec" data-do="export">Sicherung speichern</button><button type="button" class="sec" data-do="copy">Sicherung als Text kopieren</button><button type="button" class="sec" data-do="import">Sicherung oder alte Daten laden</button>${tab==='heute'?'':'<button type="button" class="sec" data-do="wipe" style="color:var(--bad)">Alle Einträge dieser Seite löschen</button>'}<input type="file" id="ff" accept=".json,application/json,text/plain" hidden>`},
+  return o+`<h2 style="margin-top:32px">Daten</h2><p class="sm mut">${stored?'Verschlüsselt im Browser.':'Speichern fehlgeschlagen!'} Vor dem Löschen der Browserdaten eine aktuelle Datei sichern. Nur die Datei bleibt erhalten.</p><button type="button" class="sec" data-do="export">Verschlüsselte Datei sichern</button><button type="button" class="sec" data-do="import">Sicherung oder alte Daten laden</button>${tab==='heute'?'':'<button type="button" class="sec" data-do="wipe" style="color:var(--bad)">Alle Einträge dieser Seite löschen</button>'}<input type="file" id="ff" accept=".json,application/json,text/plain" hidden>`},
 stop(){return tab==='alkohol'?head('Ganz verzichten')+'<p>Ab jetzt zählt die Uhr seit deinem letzten Getränk. Du kannst auch einen Zeitraum wählen. Alle Einträge bleiben erhalten.</p>'+period({})+'<p class="sm mut" style="margin-top:14px">Trinkst du täglich viel? Dann hör nicht allein abrupt auf, sondern sprich vorher mit einer Ärztin oder einem Arzt.</p><button class="cta" data-save="stop">Ich verzichte</button><button type="button" class="sec" data-close>Noch nicht</button>':head('Ganz aufhören')+'<p>Ab jetzt zählt die Uhr seit deiner letzten Zigarette, und du siehst dein nächstes Gesundheitsziel. Alle Einträge bleiben erhalten. In den Einstellungen kannst du jederzeit zurück zum Reduzieren.</p><button class="cta" data-save="stop">Ich höre jetzt auf</button><button type="button" class="sec" data-close>Noch nicht</button>'},
 crave(a){return head('Das geht vorbei')+`<p>Verlangen dauert meist nur wenige Minuten. <span class="src">${src('crav')}</span></p>${reason()?`<p style="margin-top:8px">Dein Grund: <b>${esc(reason())}</b></p>`:''}<div class="lungs"><i style="animation-delay:-${(Date.now()-a.s)/1e3}s"></i><i style="animation-delay:-${(Date.now()-a.s)/1e3}s"></i><p><b id="br"></b><span id="cd"></span></p></div><p style="font-weight:600">Was hat es ausgelöst?</p>${chips(a.w,'cw')}<button class="cta" data-save="won">Geschafft</button><button type="button" class="sec" data-do="smoked">Doch geraucht</button>`},
 day(t){const l=[...(byDay(tab)[key(t)]||[]),...(tab==='rauchen'?byDay('verlangen')[key(t)]||[]:[])].sort((a,b)=>a.t-b.t),now=Date.now(),d=key(t)===key(now)?now:day(t)+20*H;
   const what=tab==='rauchen'&&packs()?'<input type="hidden" id="aw" value="0.75">':tab==='rauchen'?`<div><label for="aw">Größe</label><select id="aw">${SIZES.map((s,i)=>`<option value="${(cfg(tab)?.sizes||[.5,.75,1])[i]}" ${i===1?'selected':''}>${s}</option>`).join('')}</select></div>`:tab==='alkohol'?`<div><label for="aw">Getränk</label><select id="aw">${opts('bier')}</select></div>`:fld('aw','Wiederholungen',10,'type="number" inputmode="numeric" min="1"');
   return head(dstr(t))+(l.length?`<ul class="log">${l.map(e=>`<li><span>${time(e.t)}</span><b>${desc(e)}</b>${tab==='rauchen'?`<select data-w="${e.id}" aria-label="Auslöser"><option value="">Auslöser</option>${Object.entries(TR).map(([k,n])=>`<option value="${k}" ${e.w===k?'selected':''}>${n}</option>`).join('')}</select>`:''}<button type="button" data-del="${e.id}">Löschen</button></li>`).join('')}</ul>`:'<p class="mut">Kein Eintrag an diesem Tag.</p>')+`<div class="two">${what}${fld('at','Uhrzeit',time(d),'type="time"')}</div><button class="cta" data-save="entry">Eintragen</button>`},
-paste(){return head('Daten laden')+'<label for="px">Inhalt hier einfügen</label><textarea id="px" rows="6"></textarea><button class="cta" data-save="paste">Laden</button><button type="button" class="sec" data-do="file">Stattdessen Datei wählen</button><input type="file" id="ff" accept=".json,application/json,text/plain" hidden>'}};
+paste(){return head('Sicherung laden')+'<p>Die Einträge werden zusammengeführt. Einstellungen aus der Datei werden übernommen. Alte JSON-Dateien können unverschlüsselt sein.</p><label for="bp">Passwort der Datei (bei alten Dateien leer lassen)</label><input id="bp" type="password" autocomplete="off"><button type="button" class="sec" data-do="file">Datei auswählen</button><input type="file" id="ff" accept=".json,application/json,text/plain" hidden><p id="fileError" role="alert"></p>'},
+backup(){return head('Verschlüsselte Sicherung')+'<p>Wähle „In Dateien sichern“ → „Auf meinem iPhone“. Vermeide iCloud Drive und andere Apps. Die Datei enthält den aktuellen Stand. Zum Öffnen brauchst du dein Klar-Passwort.</p><button type="button" class="cta" id="saveFile">Datei sichern</button><p id="result" role="status"></p><button type="button" class="sec" hidden id="saved">Ich habe die Datei gesichert</button>'}};
 let th;
 function toast(m,undo){const e=$('#toast'),b=$('button',e);$('span',e).textContent=m;b.hidden=!undo;b.onclick=()=>{undo();e.classList.remove('on')};e.classList.add('on');(dlg.open?dlg:document.body).append(e);clearTimeout(th);th=setTimeout(()=>e.classList.remove('on'),undo?6000:3000)}
 dlg.addEventListener('close',()=>{document.body.append($('#toast'));sheet=null;dlg.innerHTML=''});
@@ -698,26 +774,59 @@ function importText(s){let d;try{d=JSON.parse(s)}catch{return toast('Das sind ke
   const now=Date.now();for(const x of[...Object.values(o.e||{}),...Object.values(o.c||{})])if(x)x.u=Math.max(+x.u||1,d.e?0:2);
   for(const id in o.e||{})if(S.e[id]?.x&&o.e[id]&&!o.e[id].x)o.e[id].u=now;
   for(const k in o.c||{})if((!cfg(k)||(d.e&&o.c[k]&&!o.c[k].x))&&o.c[k])o.c[k].u=now;
+  const settings=d.extras;
+  if(settings?.['tracker.app.pause']){
+    const {len,snd}=settings['tracker.app.pause'];
+    if([0,60,90,120,180].includes(len)&&typeof snd==='boolean'){
+      pref={len,snd};extras['tracker.app.pause']=pref
+    }
+  }
   const ok=merge(o.e,o.c);if(ok){if(onb&&!needOnb())onb=null;changed()}dlg.close();toast(ok?'Daten geladen':'Keine neuen Einträge gefunden')}
-async function exportData(){const text=JSON.stringify(S),name='klar-'+key(Date.now())+'.json';
-  try{const dl=self.claude?.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data:text});lsSet('tracker.app.bak',Date.now());return toast('Sicherung gespeichert')}
-    if(self.claude?.use)throw 0;
-    const done=()=>{lsSet('tracker.app.bak',Date.now());render();toast('Sicherung gespeichert')};
-    /* Am Handy über das Teilen-Menü in „Dateien“ sichern, sonst herunterladen */
-    if(matchMedia('(pointer:coarse)').matches)for(const[n,type]of[[name,'application/json'],[name.replace('.json','.txt'),'text/plain']]){const files=[new File([text],n,{type})];
-      if(navigator.canShare?.({files})){try{await navigator.share({files});return done()}catch(e){if(e.name==='AbortError')return;break}}}
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);done()}
-  catch{copyData()}}
-async function copyData(){try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Sicherung in die Zwischenablage kopiert')}catch{toast('Kopieren hat nicht geklappt')}}
+async function exportData(){
+  show('backup');
+  const save=$('#saveFile'),result=$('#result'),saved=$('#saved');
+  save.disabled=true;
+  try{
+    const file=new File([await seal(snapshot())],'klar-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json',{type:'application/json'});
+    const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    const files=[file],share=ios&&navigator.share&&navigator.canShare?.({files});
+    save.disabled=false;
+    save.onclick=async()=>{
+      try{
+        if(share)await navigator.share({files});
+        else{
+          const a=document.createElement('a');
+          a.href=URL.createObjectURL(file);a.download=file.name;a.click();
+          setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+        }
+        result.textContent='Prüfe, ob die Datei lokal gespeichert wurde. Downloads können in iCloud Drive landen.';
+        saved.hidden=false
+      }catch{result.textContent='Speichern abgebrochen oder nicht möglich.'}
+    };
+    saved.onclick=()=>{lsSet('tracker.app.bak',Date.now());dlg.close();render()}
+  }catch{result.textContent='Die Datei konnte nicht verschlüsselt werden.'}
+}
+async function loadFile(input){
+  const file=input.files[0],error=$('#fileError'),pass=$('#bp');
+  input.value='';
+  try{
+    const raw=await file.text(),box=JSON.parse(raw);
+    const data=box.klar?(await openVault(box,pass.value)).data:box;
+    if(!box.klar&&data?.e)delete data.extras;
+    if(!dlg.open||!input.isConnected)return;
+    pass.value='';
+    importText(JSON.stringify(data))
+  }catch{error.textContent='Passwort falsch oder Datei ungültig.'}
+}
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-day]');if(!b||b.closest('#toast'))return;const d=b.dataset;
-  if(d.mod){const m=mods(),n=m.includes(d.mod)?m.filter(x=>x!==d.mod):[...m,d.mod];if(!n.length)return toast('Mindestens ein Bereich muss bleiben');setApp({mods:n,...(onb?{done:0}:{})});cache();render();if(!onb){push();show('settings')}}
+  if(d.mod){const m=mods(),n=m.includes(d.mod)?m.filter(x=>x!==d.mod):[...m,d.mod];if(!n.length)return toast('Mindestens ein Bereich muss bleiben');setApp({mods:n,...(onb?{done:0}:{})});cache();render();if(!onb){show('settings')}}
   else if(d.addwhy){const t=$('#wy'),l=t.value.split('\n').map(x=>x.trim()).filter(Boolean);if(!l.includes(d.addwhy))t.value=[...l,d.addwhy].slice(0,6).join('\n')}
   else if(d.per){const now=new Date(),y=now.getFullYear()+(now.getMonth()?1:0),a=$('#ff1'),z=$('#ff2');if(d.per==='0')a.value=z.value='';else if(d.per==='dry'){a.value=y+'-01-01';z.value=y+'-01-31'}else{a.value=key(now);z.value=key(day(+now,29))}}
   else if(d.do==='obback'){onb.step=Math.max(0,Math.min(onb.step,obSteps().length-1)-1);render();scrollTo(0,0)}
   else if(d.do==='seen'){seen=reached().map(x=>x.id);lsSet('tracker.app.seen',seen);render()}
-  else if(d.do==='later'){lsSet('tracker.app.bak',Date.now()-11*D);render()}
+  else if(d.do==='later'){lsSet('tracker.app.bak',Date.now());render()}
   else if(d.do==='nogoal'){setApp({goal:null});dlg.close();changed()}
   else if(d.do==='chgo'||d.do==='chless'){S.c.alkohol={...S.c.alkohol,from:0,until:0,mode:d.do==='chgo'?'quit':'less',u:Date.now()};changed();scrollTo(0,0)}
   else if(d.open)show(d.open);
@@ -738,12 +847,12 @@ document.addEventListener('click',e=>{
   else if(d.mon){mon[tab]=Math.min(0,(mon[tab]||0)+ +d.mon);render()}
   else if(d.day){if(+d.day<=Date.now()&&(cfg(tab)||tab==='liegestuetze'))show('day',+d.day)}
   else if(d.del){const a=sheet.arg;del(d.del);show('day',a);toast('Gelöscht',()=>{undel(d.del);if(dlg.open)show('day',a)})}
-  else if(d.do==='export')exportData();else if(d.do==='copy')copyData();else if(d.do==='import')show('paste');else if(d.do==='file')$('#ff').click();
+  else if(d.do==='export')exportData();else if(d.do==='import')show('paste');else if(d.do==='file')$('#ff').click();
   else if(d.do==='wipe'){if(!d.sure){d.sure=1;b.textContent='Wirklich löschen? Nochmal tippen';return}const u=Date.now();for(const id in S.e)if(S.e[id].k===tab||tab==='rauchen'&&S.e[id].k==='verlangen')S.e[id]={...S.e[id],x:1,u};if(S.c[tab])S.c[tab]={u,x:1};dlg.close();changed();toast('Gelöscht')}});
-dlg.addEventListener('change',e=>{if(e.target.dataset.w)why(e.target.dataset.w,e.target.value);if(e.target.id==='ff'&&e.target.files[0])e.target.files[0].text().then(importText)});
+dlg.addEventListener('change',e=>{if(e.target.dataset.w)why(e.target.dataset.w,e.target.value);if(e.target.id==='ff'&&e.target.files[0])loadFile(e.target)});
 document.addEventListener('change',e=>{const v=e.target.value;if(e.target.id==='fm'){$('#lessf').hidden=v==='quit';if($('#quitf'))$('#quitf').hidden=v!=='quit'}if(e.target.id==='fu'){$('#ust').hidden=v!=='st';$('#ug').hidden=v==='st'}});
 document.addEventListener('submit',e=>{e.preventDefault();const s=e.submitter?.dataset.save||$('[data-save]',e.target)?.dataset.save,v=i=>$('#'+i).value,now=Date.now();
-  if(s==='paste')return importText(v('px'));
+
   if(s==='won'){const w=sheet.arg.w;dlg.close();return add({k:'verlangen',t:now,...(w?{w}:{})},'Stark! Du hast widerstanden.')}
   if(s==='ob'){const k=obSteps()[Math.min(onb.step,obSteps().length-1)];if(k==='warum'){setApp({why:readWhy(),goal:readGoal(),done:1});onb=null;tab='heute';navigator.storage?.persist?.().catch(()=>{})}else{if(k==='wahl')setApp({done:0});else readCfg(k);onb.step++}changed();scrollTo(0,0);return}
   if(s==='why'){setApp({why:readWhy()});dlg.close();changed();return toast('Gespeichert')}
@@ -755,18 +864,17 @@ document.addEventListener('submit',e=>{e.preventDefault();const s=e.submitter?.d
     if(cfg(tab)&&t<cfg(tab).start&&tab!=='liegestuetze')toast('Liegt vor deinem Start, zählt nicht zur Ersparnis');
     const a=sheet.arg;put({k:tab,t,...(tab==='rauchen'?{g:+w}:tab==='alkohol'?{d:w}:{n})});show('day',a)}});
 function route(){const h=location.hash.slice(1);if(onb)return;if(TABS.includes(h)&&h!==tab){tab=h;render();scrollTo(0,0)}}
-addEventListener('hashchange',route);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-setInterval(tick,1000);let td=key(Date.now());setInterval(()=>{if(td!==key(Date.now())){td=key(Date.now());refresh()}},3e4);
-
-function start(d){
-  load();const h=location.hash.slice(1);if(TABS.includes(h))tab=h;else if(TABS.includes(d?.tab))tab=d.tab;
-  if(review){tab='rauchen'}if(needOnb())onb=d?.onb||{step:0};render();if(onb)for(const[i,x]of d?.v||[]){const f=document.getElementById(i);if(f)f.value=x}if(review)show('settings');
-  if(d?.sheet&&SHEETS[d.sheet.id]){show(d.sheet.id,d.sheet.arg);for(const[i,x]of d.v||[]){const f=document.getElementById(i);if(f)f.value=x}}
-  connect().catch(()=>{})}
-const hot=self.claude?.hot;
-hot?.snapshot?.(()=>({tab,sheet,onb,v:$$('dialog input:not([type=file]),dialog select,dialog textarea,#ob input,#ob select,#ob textarea').map(f=>[f.id,f.value])}));
-if(hot?.ready)hot.ready(start);else start(hot?.data);
+function start(){
+  const h=location.hash.slice(1);if(TABS.includes(h))tab=h;
+  if(review)tab='rauchen';
+  if(needOnb())onb={step:0};
+  render();
+  if(review)show('settings');
+  addEventListener('hashchange',route);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  setInterval(tick,1000);let td=key(Date.now());setInterval(()=>{if(td!==key(Date.now())){td=key(Date.now());refresh()}},3e4);
+}
+unlockScreen();
 }
 </script>
 <script>
