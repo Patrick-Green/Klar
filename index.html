@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Klar</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';img-src 'self' data:;object-src 'none';base-uri 'none';form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121514">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Klar">
+<style>@font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(font/figtree-latin.woff2) format("woff2");unicode-range:U+D,U+20-7E,U+A0-AC,U+AE-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(font/figtree-latin-ext.woff2) format("woff2");unicode-range:U+D,U+20,U+A0,U+100-113,U+116-127,U+12A-12B,U+12E-130,U+132-137,U+139-13E,U+141-148,U+14A-14D,U+150-151,U+154-161,U+164-165,U+16A-17E,U+1CD-1CE,U+218-21B,U+237,U+2C7,U+2DD,U+300-301,U+303-304,U+308,U+1E80-1E85,U+1E9E,U+1EF2-1EF3,U+2020,U+20B9}</style>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121514);--ink:light-dark(#16201d,#eef3f0);--mut:light-dark(#5a6662,#a3afaa);
+--soft:light-dark(#f1f4f0,#1d2221);--line:light-dark(#dde3de,#2e3633);--bad:light-dark(#b3372a,#ff9a8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[data-tab=heute]{--acc:light-dark(#16201d,#eef3f0);--on:light-dark(#fff,#121514);--tint:light-dark(#e6ebe6,#2a312f);--two:light-dark(#c9762b,#eda55f)}
+[data-tab=rauchen]{--acc:light-dark(#0e6b58,#5fcdb0);--on:light-dark(#fff,#06231c);--tint:light-dark(#dcefe8,#17352d);--two:light-dark(#c9762b,#eda55f);
+--s1:light-dark(#7fc6d6,#12343d);--s2:light-dark(#e4f3ea,#3c7470);--r1:light-dark(#a3cfc9,#2f625f);--r2:light-dark(#62a79c,#21504b);--r3:light-dark(#2d7d6c,#163c36);--r4:light-dark(#124a3e,#0b2521);--sun:light-dark(#fffbe6,#e9f0da);--hero:light-dark(#0b322a,#f2fbf7);--fog:light-dark(#f3f6f3,#8ea3a0)}
+[data-tab=alkohol]{--acc:light-dark(#1f5c94,#86bdec);--on:light-dark(#fff,#08213a);--tint:light-dark(#dfebf6,#182f45);--two:light-dark(#c9762b,#eda55f);
+--s1:light-dark(#1c4a78,#0c2036);--s2:light-dark(#7fb0d2,#2d5f86);--r1:light-dark(#5f93ba,#28557a);--r2:light-dark(#3a6f9b,#1c4263);--r3:light-dark(#22527d,#12304b);--r4:light-dark(#133556,#0a1c2e);--sun:#fdf3d4;--hero:#fff}
+[data-tab=liegestuetze]{--acc:light-dark(#b8401f,#ff9b72);--on:light-dark(#fff,#3a1206);--tint:light-dark(#fde6d8,#40211a);--two:light-dark(#c9762b,#eda55f);
+--s1:light-dark(#ffc56f,#3f1d1f);--s2:light-dark(#ff9a62,#a24a31);--r1:light-dark(#ee7547,#83382a);--r2:light-dark(#cf5333,#652820);--r3:light-dark(#9a3426,#471b19);--r4:light-dark(#4b1717,#1d0b0c);--sun:light-dark(#fff0c2,#ffc98a);--hero:light-dark(#3d1210,#fff3ea)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h1,h2,h3,p{margin:0}[hidden]{display:none!important}a{color:var(--acc)}
+.hero{position:relative;height:440px;overflow:hidden;color:var(--hero);background:var(--s1)}
+.hero>svg{position:absolute;inset:0;width:100%;height:100%}
+.hin{position:relative;max-width:600px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 20px 0;text-align:center}
+.top{display:flex;justify-content:space-between;align-items:center;margin:0 -8px 10px 0}
+.top h1{font-size:20px;font-weight:700}
+.ico{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.ico svg{width:24px;height:24px}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hin .big{font-size:84px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.hin .big small{font-size:26px;font-weight:700;letter-spacing:0;margin-left:8px}
+.hin .sub{font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
+main{position:relative;max-width:600px;margin:-32px auto 0;background:var(--bg);border-radius:28px 28px 0 0;padding:24px 20px 8px}
+section{margin-bottom:36px}
+h2{font-size:21px;font-weight:700;line-height:1.2;margin-bottom:12px}
+.mut{color:var(--mut)}.sm{font-size:14px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.hd h2{margin:0}
+.lnk{color:var(--acc);font-weight:600;padding:0 4px}
+.cta{background:var(--acc);color:var(--on);font-weight:700;border-radius:16px;min-height:52px;padding:0 22px;width:100%}
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.picks button{background:var(--tint);border-radius:18px;padding:12px 4px 10px;display:grid;justify-items:center;gap:3px;font-weight:700;line-height:1.2;font-size:15px;transition:transform .12s}
+.picks button:active,.cta:active{transform:scale(.96)}
+.picks svg{height:42px;width:56px;color:var(--acc)}
+.picks small{font-weight:500;color:var(--mut);font-size:13px}
+.adds{grid-template-columns:repeat(4,minmax(0,1fr))}.adds button{font-size:22px;min-height:64px;align-content:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.chips button{border:1.5px solid var(--line);border-radius:22px;padding:0 15px;font-weight:600;font-size:15px}.chips [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.home{border-radius:0;margin-top:0;padding-top:calc(14px + env(safe-area-inset-top))}
+.home h1{font-size:34px;font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.pan{position:relative;height:158px;border-radius:26px;overflow:hidden;color:var(--hero);background:var(--s1);margin-bottom:12px}
+.pan svg{position:absolute;height:100%;width:auto;aspect-ratio:1200/300;left:50%;top:0;transform:translateX(-50%)}.pan[data-tab=liegestuetze] svg{left:calc(50% + 56px)}@media(min-width:480px){.pan[data-tab=liegestuetze] svg{left:calc(50% + 28px)}}
+.pan a{position:absolute;inset:0;padding:14px 18px;color:inherit;text-decoration:none;display:block;border-radius:26px;outline-offset:-4px}
+.pan a b{display:block;font-size:44px;font-weight:800;line-height:1.02;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.pan a b small{font-size:20px;margin-left:5px;letter-spacing:0}
+.pan a span{display:block;font-weight:600;font-size:15px;line-height:1.35}.pan a span:last-child{max-width:80%}
+.pan button{position:absolute;right:14px;top:14px;background:var(--bg);color:var(--ink);border-radius:22px;padding:0 16px;font-weight:700;font-size:15px}
+.wk{display:grid;grid-template-columns:86px repeat(7,minmax(0,1fr));gap:6px 5px;align-items:center;text-align:center;font-size:13px;color:var(--mut)}
+.wk a{text-align:left;font-weight:600;font-size:14px;color:var(--ink);text-decoration:none;min-height:36px;display:flex;align-items:center}.wk>div{display:contents}
+.wk i{height:32px;border-radius:10px;background:var(--soft)}.wk .g{background:var(--acc)}.wk .h{background:var(--tint)}.wk .u{background:none;border:2px solid var(--two)}
+.cmp{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding:12px 0}.cmp b{font-size:20px;font-weight:800;white-space:nowrap}.cmp span span{display:block}
+.rest{background:var(--tint);border-radius:22px;padding:14px 18px 16px;margin-bottom:14px}.rest .t{font-size:44px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.rest button{background:var(--bg);border-radius:14px;padding:0 14px;font-weight:600;font-size:15px}
+.line{height:200px}.line svg{display:block;width:100%;height:100%;overflow:visible}
+.ob{min-height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(24px + env(safe-area-inset-bottom))}.ob form{display:flex;flex-direction:column;flex:1}
+.ob .foot{margin-top:auto;padding-top:28px;display:flex;gap:10px}.ob .foot .sec{flex:none;padding:0 20px;margin:0;width:auto;min-height:52px;border-radius:16px}
+.ob h1{font-size:34px;font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:10px 0 8px}
+.stp{display:flex;gap:6px}.stp i{flex:1;height:5px;border-radius:4px;background:var(--line)}.stp .on{background:var(--acc)}
+.pick{display:block;width:100%;text-align:left;padding:0;transition:opacity .15s}.pick[aria-pressed=false]{opacity:.42}
+.pick span.tx{position:absolute;left:18px;top:14px;font-weight:600;max-width:58%;line-height:1.3}.pick b{display:block;font-size:26px;font-weight:800;line-height:1.1}
+.pick .ck{position:absolute;right:14px;top:14px;width:32px;height:32px;border-radius:50%;background:var(--bg);color:var(--ink);display:grid;place-items:center}.pick .ck .i{position:static;transform:none;width:20px;height:20px;aspect-ratio:auto;left:0}.pick[aria-pressed=false] .ck .i{visibility:hidden}
+input[type=number],input[type=date],input[type=datetime-local],textarea{color:var(--ink)}
+.fm input:not([type=file]),.fm select,textarea{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);padding:8px 14px;font-size:16px;-webkit-appearance:none;appearance:none}
+.dots{display:grid;grid-template-columns:repeat(auto-fill,minmax(26px,1fr));gap:6px;margin:16px 0 10px}.dots i{height:26px;border-radius:8px;background:var(--bg)}.dots .g{background:var(--acc)}.dots .u{border:2px solid var(--two)}.dots .t{outline:2.5px solid var(--ink);outline-offset:-2.5px}
+.why{background:var(--tint);border-radius:22px;padding:18px 20px}.why b{display:block;font-size:22px;line-height:1.2;font-weight:800;margin-top:2px;overflow-wrap:anywhere}
+.one{grid-template-columns:minmax(0,1fr)}
+.bar .over{background:var(--two)}
+.rows{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px 12px;align-items:center}.rows i{display:block;height:20px;border-radius:7px;background:var(--acc);min-width:4px}.rows b{font-variant-numeric:tabular-nums;font-weight:700}
+.hrs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;height:120px;margin-top:26px;text-align:center}.hrs div{display:flex;flex-direction:column;justify-content:flex-end;gap:5px;font-size:13px;color:var(--mut)}.hrs i{display:block;background:var(--two);border-radius:7px 7px 0 0;min-height:3px}
+.lungs{height:270px;display:grid;place-items:center;position:relative}.lungs i{position:absolute;width:236px;height:236px;border-radius:50%;background:var(--tint);animation:br 15s ease-in-out infinite}.lungs i+i{width:180px;height:180px;background:var(--acc)}
+.lungs p{position:relative;color:var(--on);font-weight:800;font-size:23px;line-height:1.15;text-align:center}.lungs span{display:block;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+@keyframes br{0%,100%{transform:scale(.72)}26.7%,60%{transform:scale(1)}}
+.log select{min-height:44px!important;width:112px!important;font-size:16px;padding:0 8px!important;border:0!important;color:var(--mut)}
+.free{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:10px;margin:10px 0;align-items:center;text-align:center}
+.free button{background:var(--soft);border-radius:16px;min-height:52px;font-size:24px;font-weight:600}
+.free input{width:100%;height:52px;text-align:center;font-size:24px;font-weight:700;border:0;border-radius:16px;background:var(--soft)}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.kpi b{display:block;font-size:25px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:14px;color:var(--mut);line-height:1.25;display:block}
+.next{background:var(--tint);border-radius:24px;padding:20px}
+.next h3{font-size:23px;line-height:1.15;font-weight:800;margin:4px 0 8px}
+.bar{height:12px;border-radius:9px;background:var(--bg);overflow:hidden;margin:16px 0 8px}.bar i{display:block;height:100%;background:var(--acc);border-radius:9px}
+.row{display:flex;justify-content:space-between;gap:12px}
+.src{font-size:13px;color:var(--mut)}.src a,.srcs a{color:inherit}
+details summary{list-style:none;cursor:pointer;min-height:52px;display:flex;align-items:center;justify-content:space-between;font-weight:600}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"";width:9px;height:9px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px;flex:none;transition:transform .2s}
+details[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.steps{list-style:none;margin:0;padding:4px 0 8px}
+.steps li{position:relative;padding:0 0 20px 36px}
+.steps li::before{content:"";position:absolute;left:4px;top:4px;width:12px;height:12px;border-radius:50%;border:2.5px solid var(--line);background:var(--bg);z-index:1}
+.steps li::after{content:"";position:absolute;left:11.5px;top:12px;bottom:-6px;width:2px;background:var(--line)}
+.steps li:last-child::after{display:none}
+.steps .ok::before{background:var(--acc);border-color:var(--acc)}.steps .ok::after{background:var(--acc)}
+.steps .now::before{border-color:var(--acc)}
+.steps b{display:block;line-height:1.3}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:3px}
+.seg button{min-height:38px;padding:0 12px;border-radius:11px;font-size:14px;font-weight:600;color:var(--mut)}
+.seg [aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
+.fig{height:190px}.fig svg,.risk svg{display:block;width:100%;height:100%;overflow:visible}
+.risk{height:220px}
+svg text{font:500 13px Figtree,system-ui,sans-serif;fill:var(--mut)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+.cal span{font-size:13px;color:var(--mut)}
+.cal button{height:44px;border-radius:13px;font-weight:600;font-size:15px;padding:0;background:var(--soft);font-variant-numeric:tabular-nums}
+.cal .g{background:var(--acc);color:var(--on)}.cal .h{background:var(--tint)}.cal .u{background:none;border:2px solid var(--two)}
+.cal .f{background:none;color:var(--mut);opacity:.55}.cal .t{outline:2.5px solid var(--ink);outline-offset:-2.5px}
+.key{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:14px;color:var(--mut)}
+.key i{display:inline-block;width:13px;height:13px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);min-height:52px}
+.log li span:first-child{color:var(--mut);width:48px;font-variant-numeric:tabular-nums}.log li b{flex:1;font-weight:600}
+.log button{color:var(--mut)}
+.fact{border-top:1px solid var(--line);padding:16px 0}.fact:first-of-type{border-top:0;padding-top:0}
+.fact .n{font-size:32px;font-weight:800;color:var(--acc);line-height:1.1}
+.fact b{display:block;font-size:17px;margin:2px 0}
+.scale{position:relative;height:14px;border-radius:9px;background:linear-gradient(90deg,var(--soft) 0 25%,var(--tint) 25% 80%,var(--acc) 80%);margin:34px 0 26px}
+.scale em{position:absolute;top:18px;font:500 13px Figtree,sans-serif;color:var(--mut)}
+.scale u{position:absolute;top:-30px;transform:translateX(-50%);text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
+.scale u::after{content:"";position:absolute;left:50%;top:26px;width:4px;height:22px;margin-left:-2px;border-radius:3px;background:var(--ink)}
+.warn{background:var(--soft);border-radius:18px;padding:16px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav div{max-width:600px;margin:auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+nav a{display:grid;justify-items:center;gap:2px;padding:9px 0 8px;color:var(--mut);text-decoration:none;font-size:13px;font-weight:600}
+nav svg{width:26px;height:26px}nav a[aria-current]{color:var(--acc)}
+dialog{border:0;padding:0;width:100%;max-width:600px;margin:auto auto 0;background:var(--bg);color:var(--ink);border-radius:28px 28px 0 0;max-height:90dvh;overflow:auto}
+dialog::backdrop{background:#0007}
+.sh{padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
+.sh .hd{margin-bottom:8px}
+label{display:block;font-weight:600;font-size:15px;margin:16px 0 6px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.two label,.tri label{min-height:0}.two>div,.tri>div{display:flex;flex-direction:column;justify-content:flex-end}
+.sh .cta{margin-top:22px}
+.sec{width:100%;background:var(--soft);border-radius:14px;font-weight:600;margin-top:10px;padding:0 14px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:4px 8px 4px 18px;display:flex;align-items:center;justify-content:space-between;min-height:52px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;font-weight:500}
+#toast.on{opacity:1;pointer-events:auto}#toast button{font-weight:700;padding:0 12px}
+.go .body{animation:dn .7s ease-in-out}.go .arm{animation:ar .7s ease-in-out}
+.body{transform-origin:692px 398px}.arm{transform-origin:546px 402px}
+@keyframes dn{50%{transform:rotate(-9deg)}}@keyframes ar{50%{transform:scaleY(.5)}}
+@media(max-width:350px){.kpi b{font-size:20px}.hin .big{font-size:68px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-tab="heute">
+<div id="app"></div>
+<nav aria-label="Seiten"><div>
+<a href="#heute"><svg class="i" viewBox="0 0 24 24"><path d="M2.500 19 9 8l4 6.500 2.500-3.500 6 8zM17 6.500h.01"/><circle cx="17.500" cy="5.500" r="2"/></svg>Heute</a>
+<a href="#rauchen"><svg class="i" viewBox="0 0 24 24"><path d="M3 15h13v4H3zM19 15v4M21.500 15v4M16 11c0-3 3-2 3-5M20 11c0-2 1.500-2 1.500-4"/></svg>Rauchen</a>
+<a href="#alkohol"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h10l-.6 6.500a4.400 4.400 0 0 1-8.800 0zM12 14v7M8.500 21h7M7.300 7.500h9.400"/></svg>Alkohol</a>
+<a href="#liegestuetze"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="8" r="2"/><path d="M7.500 11.500 21 17M8 12v6M3 20h18"/></svg>Liegestütze</a>
+</div></nav>
+<dialog id="dlg" aria-label="Eingabe"></dialog>
+<div id="toast" role="status"><span></span><button type="button">Rückgängig</button></div>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const MIN=6e4,H=36e5,D=864e5,Y=365*D,TABS=['heute','rauchen','alkohol','liegestuetze'];
+const p2=n=>String(n).padStart(2,'0'),nf=(v,d=0)=>v.toLocaleString('de-AT',{maximumFractionDigits:d}),eur=v=>v.toLocaleString('de-AT',{style:'currency',currency:'EUR',maximumFractionDigits:v>=100?0:2});
+const key=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const day=(t,n=0)=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return +d};
+const loc=t=>key(t)+'T'+p2(new Date(t).getHours())+':'+p2(new Date(t).getMinutes());
+const time=t=>loc(t).slice(11),dstr=(t,o={weekday:'long',day:'numeric',month:'long'})=>new Date(t).toLocaleDateString('de-AT',o);
+const pl=(n,a,b)=>nf(n)+' '+(n===1?a:b);
+
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+/* Bereiche: hier kommen neue dazu */
+const MODS=[['rauchen','Rauchen','Weniger rauchen oder aufhören'],['alkohol','Alkohol','Weniger trinken oder verzichten'],['liegestuetze','Liegestütze','Sätze zählen und stärker werden']];
+const WHYS=['Gesünder leben','Für meine Familie','Fitter werden','Besser schlafen','Geld sparen','Frei sein'];
+/* Getränke: Gramm = ml x Vol-% x 0,8 */
+const DR={bier:['Bier','0,5 l',20,215,'M15 8h22v36H15zM37 15h8v18h-8M15 17h22'],wein:['Wein','0,2 l',19,160,'M17 5h22l-1 13a10 10 0 0 1-20 0zM28 28v15M19 43h18M18 14h20'],spritz:['Spritzer','0,25 l',12,95,'M16 6h24l-3 38H19zM17 16h22M25 26v0M31 33v0'],sekt:['Sekt','0,1 l',9,80,'M22 4h12l-1 18a5 5 0 0 1-10 0zM28 27v16M20 43h16M22.500 11h11'],schnaps:['Schnaps','2 cl',6.4,50,'M18 18h20l-3 26H21zM19 26h18'],cocktail:['Cocktail','',16,220,'M10 8h36L28 26zM28 26v17M19 43h18M15 13h26']};
+const DRG={bier:'große Bier',wein:'Achterl'};
+const TR={kaffee:'Kaffee',essen:'Nach dem Essen',stress:'Stress',pause:'Pause',alkohol:'Alkohol',leute:'Gesellschaft',lang:'Langeweile',weg:'Unterwegs'};
+const SIZES=['Dünn','Normal','Dick'];
+
+const MS={
+rauchen:[
+[20*MIN,'20 Minuten','Puls und Blutdruck sinken','Herz und Kreislauf reagieren als Erstes.','who'],
+[12*H,'12 Stunden','Dein Blut ist frei von Kohlenmonoxid','Der Wert ist wieder normal, das Blut kann mehr Sauerstoff transportieren.','who'],
+[2*D,'48 Stunden','Geschmack und Geruch kommen zurück','Die Lunge beginnt, Schleim abzutransportieren.','nhs'],
+[3*D,'72 Stunden','Das Atmen fällt leichter','Die Bronchien entspannen sich, viele spüren mehr Energie.','nhs'],
+[14*D,'2 bis 12 Wochen','Kreislauf und Lunge werden stärker','Die Durchblutung verbessert sich, die Lungenfunktion nimmt zu.','who'],
+[30*D,'1 bis 9 Monate','Weniger Husten, weniger Kurzatmigkeit','Beides nimmt über Monate schrittweise ab.','who'],
+[Y,'1 Jahr','Halbes Herzrisiko','Das Risiko für koronare Herzkrankheit ist etwa halb so hoch wie bei Rauchern.','who'],
+[5*Y,'5 bis 15 Jahre','Schlaganfallrisiko wie bei Nichtrauchern','Dieser Stand wird 5 bis 15 Jahre nach dem Aufhören erreicht.','who'],
+[10*Y,'10 Jahre','Halbes Lungenkrebsrisiko','Es ist etwa halb so hoch wie bei Rauchern. Auch das Risiko für Mund-, Rachen- und Blasenkrebs sinkt.','who'],
+[15*Y,'15 Jahre','Herzrisiko wie bei Nichtrauchern','Bei der koronaren Herzkrankheit ist der Unterschied verschwunden.','who']],
+alkohol:[
+[D,'1 Tag','Die erste ungestörte Nacht','Schon kleine Mengen Alkohol verkürzen den REM-Schlaf. Ohne Alkohol fällt diese Störung weg.','sleep'],
+[14*D,'2 Wochen','Das Gehirn erholt sich','Bei alkoholabhängigen Menschen nahm die graue Substanz nach zwei Wochen Abstinenz teilweise wieder zu.','brain'],
+[21*D,'2 bis 3 Wochen','Leberfett baut sich ab','Eine alkoholbedingte Fettleber kann sich in zwei bis drei Wochen vollständig zurückbilden.','liver'],
+[30*D,'1 Monat','Blutdruck und Stoffwechsel verbessern sich','Studie mit 94 Personen: Blutdruck rund 6 %, Insulinresistenz 26 % und Gewicht 1,5 % niedriger.','month'],
+[31*D,'31 Tage','Mehr Energie, besserer Schlaf','Nach einem Dry January schliefen 71 % besser und 67 % hatten mehr Energie (Selbstauskunft).','dry'],
+[90*D,'Einige Monate bis Jahre','Weniger DNA-Schäden','Bei langjährig starkem Konsum gehen Schäden in Blutzellen nach dem Aufhören zurück.','iarc'],
+[5*Y,'5 bis 9 Jahre','Mundhöhlenkrebs: 34 % weniger Risiko','Verglichen mit Menschen, die weiter trinken.','iarc2'],
+[10*Y,'10 bis 19 Jahre','Mundhöhlenkrebs: 55 % weniger Risiko','Der Schutz wächst mit jedem Jahr weiter.','iarc2'],
+[15*Y,'15 Jahre','Speiseröhrenkrebs: 65 % weniger Risiko','Verglichen mit Menschen, die weiter trinken.','iarc2']]};
+const SRC={
+who:['WHO','Health benefits of smoking cessation','https://www.who.int/news-room/q-a-detail/health-benefits-of-smoking-cessation'],
+nhs:['NHS','Better Health: Quit smoking','https://www.nhs.uk/better-health/quit-smoking/'],
+rollg:['Universität Bath','Gewicht selbst gedrehter Zigaretten in Europa, Median 0,75 g','https://researchportal.bath.ac.uk/en/publications/roll-your-own-cigarettes-in-europe-use-weight-and-implications-fo/'],
+coch:['Cochrane 2019','Schrittweise oder auf einmal aufhören','https://www.cochrane.org/CD013183/TOBACCO_which-way-quit-smoking-cutting-down-first-or-quitting-all-once'],
+one:['UCL 2018','Eine Zigarette am Tag und Herzrisiko, BMJ','https://www.ucl.ac.uk/news/news-articles/0118/240118-smoking-cardiovascular'],
+crav:['NHS','Auslöser und Verlangen','https://www.nhs.uk/better-health/quit-smoking/staying-smoke-free/understand-your-smoking-triggers-and-cravings/'],
+ryo:['Edwards 2014','Selbst gedrehte Zigaretten, BMJ (Bericht)','https://medicalxpress.com/news/2014-02-roll-your-owns-natural-tailor-made-cigarettes.pdf'],
+sleep:['Gardiner 2025','Alkohol und Schlaf, Metaanalyse','https://research.monash.edu/en/publications/the-effect-of-alcohol-on-subsequent-sleep-in-healthy-adults-a-sys/'],
+brain:['van Eijk 2013','Hirnvolumen in den ersten 14 Tagen','https://pubmed.ncbi.nlm.nih.gov/23072363/'],
+liver:['Thomes 2021','Erholung der Leber, NIAAA','https://arcr.niaaa.nih.gov/media/671/download'],
+month:['Mehta 2018','Ein Monat ohne Alkohol, BMJ Open','https://pmc.ncbi.nlm.nih.gov/articles/PMC5942469'],
+dry:['Universität Sussex','Befragung zum Dry January','https://www.sussex.ac.uk/broadcast/read/47131'],
+iarc:['IARC','Handbook 20A: Weniger oder kein Alkohol','https://www.iarc.who.int/faq/iarc-handbooks-of-cancer-prevention-volume-20a-reduction-or-cessation-of-alcohol-consumption'],
+iarc2:['IARC, Bericht STAT','Krebsrisiko nach Jahren ohne Alkohol','https://www.statnews.com/2023/12/27/reducing-alcohol-intake-lowers-cancer-risk/'],
+bp:['Roerecke 2017','Blutdruck und weniger Alkohol, Lancet Public Health','https://pmc.ncbi.nlm.nih.gov/articles/PMC6118407'],
+whoa:['WHO Europa 2023','Keine sichere Menge Alkohol','https://www.who.int/europe/news/item/04-01-2023-no-level-of-alcohol-consumption-is-safe-for-our-health'],
+yang:['Yang 2019','Liegestütze und Herzereignisse, JAMA Network Open','https://pmc.ncbi.nlm.nih.gov/articles/PMC6484614'],
+momma:['Momma 2022','Krafttraining und Sterblichkeit, BJSM','https://www.bmj.com/company/newsroom/30-60-mins-of-weekly-muscle-strengthening-activity-linked-to-10-20-lower-death-risk/'],
+edw:['Edwards 2023','Training und Blutdruck, BJSM','https://bjsm.bmj.com/content/bjsports/57/20/1317.full.pdf'],
+kik:['Kikuchi 2017','Liegestütze und Bankdrücken im Vergleich','https://pmc.ncbi.nlm.nih.gov/articles/PMC5812864']};
+const src=k=>`<a href="${SRC[k][2]}" target="_blank" rel="noopener">${SRC[k][0]}</a>`;
+
+/* ---------- Daten: jeder Eintrag hat id, k (Seite), t (Zeit), u (geändert), x (gelöscht) ---------- */
+const LS='tracker.app.v2';
+let S={e:{},c:{}},tab='heute',range={rauchen:'14',alkohol:'30',liegestuetze:'30'},mon={},review=false,stored=true;
+const num=(v,a,b,d)=>{v=parseFloat(String(v??'').replace(',','.'));return isFinite(v)?Math.min(b,Math.max(a,v)):d};
+function cleanE(id,e){
+  if(!/^[\w-]{1,40}$/.test(id)||!e||typeof e!=='object')return;
+  const o={k:e.k,t:num(e.t,0,4e12,0),u:num(e.u,0,4e12,0)};if(!o.t)return;
+  if(e.x)o.x=1;
+  if((e.k==='rauchen'||e.k==='verlangen')&&TR[e.w])o.w=e.w;
+  if(e.k==='verlangen')return o;
+  if(e.k==='rauchen'){o.g=num(e.g,.05,5,.75)}else if(e.k==='alkohol'){if(!DR[e.d])return;o.d=e.d}else if(e.k==='liegestuetze'){o.n=Math.round(num(e.n,1,2000,0));if(!o.n)return}else return;
+  return o}
+function cleanC(k,c){
+  if(!c||typeof c!=='object')return;const u=num(c.u,0,4e12,0),start=num(c.start,0,4e12,0);
+  if(c.x)return{u,x:1};
+  if(k==='app'){const m=MODS.map(x=>x[0]).filter(x=>c.mods?.includes?.(x)),a=num(c.goal?.e,1,1e6,0);return{u,done:c.done?1:0,mods:m.length?m:MODS.map(x=>x[0]),why:(Array.isArray(c.why)?c.why:[]).filter(w=>typeof w==='string'&&w.trim()).map(w=>w.trim().slice(0,80)).slice(0,6),...(a?{goal:{n:String(c.goal.n||'Mein Wunsch').slice(0,40),e:a}}:{})}}
+  if(!start)return;
+  if(k==='rauchen')return{u,start,unit:c.unit==='st'?'st':'g',pouch:num(c.pouch,1,1000,30),price:num(c.price,0,1000,8.7),extra:num(c.extra,0,100,0),lasts:num(c.lasts,.1,365,3),mode:c.mode==='quit'?'quit':'less',step:num(c.step,1,50,10),stop:num(c.stop,0,4e12,0),sizes:[.5,.75,1].map((d,i)=>num(c.sizes?.[i],.1,5,d))};
+  if(k==='alkohol')return{u,start,n:num(c.n,0,500,0),drink:DR[c.drink]?c.drink:'bier',price:num(c.price,0,500,4),limit:num(c.limit,0,500,0),mode:c.mode==='quit'?'quit':'less',step:num(c.step,1,50,10),from:num(c.from,0,4e12,0),until:num(c.until,0,4e12,0)}}
+/* Zusammenführen: pro Eintrag gewinnt die neueste Fassung */
+function merge(e,c){let ch=false;
+  for(const id in e||{}){const o=cleanE(id,e[id]);if(o&&(!S.e[id]||o.u>S.e[id].u)){S.e[id]=o;ch=true}}
+  for(const k of['rauchen','alkohol','app']){const o=cleanC(k,c?.[k]);if(o&&(!S.c[k]||o.u>S.c[k].u)){S.c[k]=o;ch=true}}
+  if(ch)L$={};return ch}
+let L$={};
+const cache=()=>{L$={};try{localStorage.setItem(LS,JSON.stringify(S));stored=true}catch{stored=false}};
+const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+const cfg=k=>S.c[k]&&!S.c[k].x?S.c[k]:null;
+/* Listen je Bereich, zwischengespeichert bis zur nächsten Änderung */
+const list=k=>L$[k]??=Object.entries(S.e).filter(([,e])=>e.k===k&&!e.x).map(([id,e])=>({id,...e})).sort((a,b)=>a.t-b.t);
+const packs=()=>cfg('rauchen')?.unit==='st',mods=()=>cfg('app')?.mods||MODS.map(m=>m[0]);
+const amt=(v,d=1)=>packs()?nf(v,1)+(v===1?' Zigarette':' Zigaretten'):nf(v,d)+' g';
+const val=e=>e.k==='rauchen'?packs()?1:e.g:e.k==='alkohol'?DR[e.d][2]:e.n;
+function put(o){const id=uid();S.e[id]={...o,u:Date.now()};changed();return id}
+function del(id){S.e[id]={...S.e[id],x:1,u:Date.now()};changed()}
+function undel(id){const{x,...o}=S.e[id];S.e[id]={...o,u:Date.now()};changed()}
+function changed(){cache();render();push()}
+
+/* Alte Seiten (Version 1) übernehmen */
+function legacy(get){
+  const e={},c={},u=1,noon=k=>{const[y,m,d]=k.split('-').map(Number);return+new Date(y,m-1,d,12)},isK=k=>/^\d{4}-\d\d-\d\d$/.test(k);
+  const rs=get('tracker.rauchen.settings'),rd=get('tracker.rauchen.days')||{},rl=get('tracker.rauchen.last');
+  if(rs?.quit){const g=(+rs.base||0)*.75;c.rauchen={u,start:+new Date(rs.quit),lasts:g?30/g:3}}
+  for(const k of Object.keys(rd).filter(isK)){const n=Math.min(200,rd[k]|0);for(let i=0;i<n;i++)e['r'+k+'-'+i]={k:'rauchen',t:rl&&key(rl)===k?rl-(n-1-i)*MIN:noon(k)+i*MIN,g:.75,u}}
+  const a=get('tracker.alkohol.v1');
+  if(a?.days){const used=Object.values(a.days).some(d=>d.drinks?.length||d.free);
+    if(isK(a.start||'')&&(used||a.start!==key(Date.now())))c.alkohol={u,start:noon(a.start)-12*H,n:a.baseline,drink:'bier',price:a.price,limit:a.limit};
+    for(const k of Object.keys(a.days).filter(isK))(a.days[k].drinks||[]).forEach((d,i)=>e['a'+k+'-'+i]={k:'alkohol',t:d.ts&&key(d.ts)===k?d.ts:noon(k)+i*MIN,d:d.id,u})}
+  const l=get('tracker.liegestuetze.log')||{};
+  for(const k of Object.keys(l).filter(isK))l[k].forEach((s,i)=>{const[h,m]=String(s.t||'12:00').split(':').map(Number);e['p'+k+'-'+i]={k:'liegestuetze',t:noon(k)-12*H+(h||0)*H+(m||0)*MIN,n:s.n,u}});
+  return{e,c}}
+function load(){
+  let had=false;
+  try{const r=JSON.parse(localStorage.getItem(LS));if(r){merge(r.e,r.c);had=true}}catch{}
+  if(!had)try{const o=legacy(k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}});if(merge(o.e,o.c)){review=!!o.c.rauchen;cache()}}catch{}
+}
+
+/* ---------- Abgleich zwischen Geräten (nur wenn als Artifact geöffnet) ---------- */
+let col=null,remote={},live=false,busy=false,again=false,sync='';
+async function connect(){
+  if(!self.claude?.use)return;
+  const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);const id=await user?.id();
+  if(!db||!id){cloud=false;return refresh()}
+  col=db.collection('data/users/'+id);
+  col.onSnapshot(q=>{let ch=false;
+    for(const d of q.docs){const b=d.data();if(!q.metadata.fromCache)remote[d.id]=JSON.stringify(b);ch=merge(b.e,b.c)||ch}
+    if(!q.metadata.fromCache)live=true;
+    if(ch){cache();if(onb&&!needOnb())onb=null;if(!onb||onb.step===0)render()}
+    if(live&&!q.metadata.hasPendingWrites)push()},()=>{live=false;sync='Abgleich zurzeit nicht möglich. Deine Einträge bleiben auf diesem Gerät.'});
+}
+const canon=o=>o&&typeof o==='object'?Array.isArray(o)?o.map(canon):Object.fromEntries(Object.keys(o).sort().map(k=>[k,canon(o[k])])):o;
+const same=(a,b)=>a&&JSON.stringify(canon(JSON.parse(a)))===JSON.stringify(canon(b));
+let pt;
+function push(){pt??=setTimeout(()=>{pt=null;flush()},700)}
+async function flush(){
+  if(!live)return;if(busy){again=true;return}busy=true;
+  try{
+    const docs={};if(Object.keys(S.c).length)docs.einstellungen={c:S.c};
+    for(const id in S.e){const m='m-'+key(S.e[id].t).slice(0,7);(docs[m]??={e:{}}).e[id]=S.e[id]}
+    for(const m in docs){const b=JSON.parse(JSON.stringify(docs[m]));if(same(remote[m],b))continue;await col.doc(m).set(b);remote[m]=JSON.stringify(b)}
+    sync='Mit deinem Claude-Konto abgeglichen.'
+  }catch(e){sync='Letzter Abgleich fehlgeschlagen. Deine Einträge bleiben auf diesem Gerät.'}
+  busy=false;if(again){again=false;push()}
+}
+
+/* ---------- Berechnungen ---------- */
+function clock(k){const c=cfg(k);if(!c)return null;const l=list(k).filter(e=>e.t>=c.start);
+  const last=Math.max(c.start,...l.map(e=>e.t)),now=Date.now();let best=0,p=c.start;
+  for(const e of l){best=Math.max(best,e.t-p);p=e.t}
+  return{since:last,ms:Math.max(0,now-last),best:Math.max(best,now-last),l,days:Math.max(0,now-c.start)/D}}
+const byDay=k=>{if(L$['d'+k])return L$['d'+k];const m={};for(const e of list(k)){const d=key(e.t);(m[d]??=[]).push(e)}return L$['d'+k]=m};
+function dur(ms){if(ms<H)return pl(Math.max(1,Math.ceil(ms/MIN)),'Minute','Minuten');if(ms<2*D)return pl(Math.ceil(ms/H),'Stunde','Stunden');if(ms<90*D)return pl(Math.ceil(ms/D),'Tag','Tage');if(ms<2*Y)return pl(Math.round(ms/(30.44*D)),'Monat','Monate');return nf(ms/Y,1)+' Jahre'}
+const short=ms=>ms<H?Math.floor(ms/MIN)+' Min.':ms<2*D?Math.floor(ms/H)+' Std.':Math.floor(ms/D)+' Tage';
+
+const hm=ms=>{const m=Math.round(ms/MIN);return m<60?m+' Min.':Math.floor(m/60)+' Std.'+(m%60?' '+m%60+' Min.':'')};
+/* ---------- Reduzieren: gezählt werden nur volle Tage nach dem Start ---------- */
+const isLess=(k='rauchen')=>cfg(k)?.mode==='less',less=()=>(tab==='rauchen'||tab==='alkohol')&&isLess(tab);
+const ago=ms=>ms<MIN?'gerade eben':'vor '+(ms<2*D?hm(ms):Math.floor(ms/D)+' Tagen');
+const monday=t=>day(t,-((new Date(t).getDay()+6)%7));
+const free1=c=>c.start===day(c.start)?c.start:day(c.start,1); /* erster Tag, der frei sein kann */
+const real=e=>!/^r\d{4}-/.test(e.id); /* alte Einträge ohne echte Uhrzeit */
+function reduce(k='rauchen'){
+  const c=cfg(k),now=Date.now(),td=day(now),first=since(k),bd=byDay(k),base=k==='alkohol'?c.n*DR[c.drink][2]/7:c.pouch/c.lasts,g=t=>(bd[key(t)]||[]).reduce((a,e)=>a+val(e),0);
+  const avg=(a,b)=>{let s=0,n=0;for(let t=Math.max(a,first);t<Math.min(b,td);t=day(t,1)){s+=g(t);n++}return n?s/n:null};
+  const memo={},target=w=>memo[w]??=(p=>{const x=Math.min(p??base,base)*(1-c.step/100);return k==='rauchen'&&packs()?Math.floor(x+1e-6):k==='alkohol'?Math.max(x,DR[c.drink][2]/7):x})(avg(day(w,-7),w));
+  /* Alkohol zählt pro Woche; eine angebrochene erste Woche bekommt nur ihren Anteil */
+  const week=w=>{let s=0;for(let i=0;i<7;i++)s+=g(day(w,i));return s},budget=w=>target(w)*Math.max(1,Math.min(7,Math.round((day(w,7)-Math.max(w,day(c.start)))/D)));
+  const l=k==='alkohol'?[]:list(k).filter(e=>e.t>=c.start&&real(e)),shift=t=>key(t-4*H);
+  const gap=(a,b)=>{let s=0,n=0;for(let i=1;i<l.length;i++)if(l[i].t>=a&&l[i].t<b&&shift(l[i].t)===shift(l[i-1].t)){s+=l[i].t-l[i-1].t;n++}return n?s/n:null};
+  const w=monday(now),a7=avg(day(td,-7),td);
+  return{c,k,base,week,budget,today:g(td),avg,target,gap,w,goal:target(w),prev:avg(day(w,-7),w),a7,down:a7==null?null:1-a7/base,last:list(k).at(-1),near:k==='alkohol'&&(avg(day(w,-7),w)??1e9)*7<DR[c.drink][2]}}
+
+/* ---------- Übersicht ---------- */
+const sums=k=>{const m={},b=byDay(k);for(const d in b)m[d]=b[d].reduce((a,e)=>a+val(e),0);return m};
+/* erster voller Tag, ab dem ein Bereich als erfasst gilt */
+const since=k=>{if(k!=='liegestuetze')return cfg(k)?day(cfg(k).start,cfg(k).start===day(cfg(k).start)?0:1):null;const l=list(k);return l.length?day(l[0].t):null};
+function avgOf(m,k,a,b){const f=since(k);if(f==null)return null;let s=0,n=0;for(let t=Math.max(a,f);t<b;t=day(t,1)){s+=m[key(t)]||0;n++}return n?s/n:null}
+function saved(k){const c=cfg(k),q=clock(k);if(!c)return 0;
+  return k==='rauchen'?Math.max(0,c.pouch/c.lasts*q.days-q.l.reduce((a,e)=>a+val(e),0))/c.pouch*(c.price+c.extra):Math.max(0,c.n/7*q.days-q.l.length)*c.price}
+/* Zustand eines Tages: g frei oder viel trainiert, h im Ziel oder trainiert, u geraucht oder getrunken */
+function mark(k,t,v,c,R,mx){if(k==='liegestuetze')return v?v>=mx/2?'g':'h':'';if(v)return R&&t>=day(c.start)&&(k==='alkohol'?R.week(monday(t))<=R.budget(monday(t))+.001:v<=R.target(monday(t))+.001)?'h':'u';return c&&t>=free1(c)?'g':''}
+/* Tabak an Tagen mit und ohne ein zweites Merkmal, nur volle erfasste Tage der letzten 60 Tage */
+function link(k){const a=since('rauchen'),b=since(k);if(a==null||b==null)return null;const sm=sums('rauchen'),o=sums(k),td=day(Date.now());let y=[0,0],n=[0,0];
+  for(let t=Math.max(a,b,day(td,-60));t<td;t=day(t,1)){const i=o[key(t)]?0:1;y[i]+=sm[key(t)]||0;n[i]++}return{n,v:y.map((s,i)=>n[i]?s/n[i]:0)}}
+
+/* ---------- Bilder ---------- */
+const pines=(xs,y,c)=>xs.map(([x,s])=>`<path fill="${c}" d="M${x} ${y(x)-s}l${s*.3} ${s*.45}h-${s*.12}l${s*.25} ${s*.6}h-${s*.86}l${s*.25} -${s*.6}h-${s*.12}z"/>`).join('');
+function scene(k,ms,fogv){
+  const sky=`<defs><linearGradient id="sky-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--s1)"/><stop offset=".85" stop-color="var(--s2)"/></linearGradient><linearGradient id="fg-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--fog)" stop-opacity="0"/><stop offset=".5" stop-color="var(--fog)"/><stop offset="1" stop-color="var(--fog)" stop-opacity="0"/></linearGradient></defs><rect width="1200" height="440" fill="url(#sky-${k})"/>`;
+  const w=b=>`<svg viewBox="0 0 1200 440" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${sky}${b}</svg>`;
+  const far='<path fill="var(--r1)" d="M0 300C60 280 90 250 140 262S230 300 280 270 360 205 400 226 455 275 500 258 575 188 612 182 670 232 706 246 770 226 810 238 900 296 950 270 1040 215 1090 240 1160 280 1200 270V440H0Z"/>';
+  if(k==='rauchen'){const h=fogv??(ms==null?.75:Math.max(.04,.95-Math.log(1+ms/H)/Math.log(1+24*60)*.95));
+    const fog=(y,hh,o)=>`<rect y="${y}" width="1200" height="${hh}" fill="url(#fg-${k})" opacity="${(h*o).toFixed(2)}"/>`;
+    return w(`<circle cx="752" cy="198" r="27" fill="var(--sun)"/>${far}<path fill="var(--s2)" opacity=".7" d="M612 182c-14 8-22 24-34 34l20-6 10 10 12-14 16 10 12-4c-14-12-24-26-36-30z"/>${fog(205,130,1)}
+    <path fill="var(--r2)" d="M0 330C80 300 150 330 220 312S350 262 420 286 520 338 590 316 700 262 770 288 880 340 960 312 1120 290 1200 318V440H0Z"/>${fog(255,130,1)}
+    <path fill="var(--r3)" d="M0 372C120 330 240 372 340 356S500 318 600 350 760 372 860 344 1080 340 1200 366V440H0Z"/>${pines([[430,34],[452,46],[474,30],[742,40],[766,52],[790,34],[250,42],[930,46],[960,34]],()=>362,'var(--r4)')}${fog(310,120,.8)}
+    <path fill="var(--r4)" d="M0 396C200 366 380 398 560 388S900 368 1200 396V440H0Z"/>`)}
+  if(k==='alkohol')return w(`${[[430,60],[770,96],[505,170],[690,40],[350,130],[860,50],[250,70],[960,150]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#fff" opacity=".8"/>`).join('')}<circle cx="738" cy="204" r="24" fill="var(--sun)"/><g transform="translate(0 -14)">${far}
+    <path fill="var(--r2)" d="M0 330C90 280 170 310 250 300S380 250 440 284 520 330 600 322 700 300 780 262 900 316 980 296 1130 280 1200 310V350H0Z"/></g>
+    <rect y="334" width="1200" height="110" fill="var(--r3)"/><path fill="var(--r2)" opacity=".55" d="M0 334H1200C1100 352 1000 346 940 348S820 384 770 380 660 344 600 340 480 372 430 368 300 344 240 346 80 356 0 342Z"/>
+    ${[[738,341,16],[738,350,40],[741,360,28],[735,370,20],[738,381,10]].map(([x,y,l])=>`<path d="M${x-l/2} ${y}h${l}" stroke="var(--sun)" stroke-width="3" stroke-linecap="round" opacity=".55"/>`).join('')}
+    <path fill="var(--r4)" d="M0 392C140 372 260 384 380 398S540 440 600 440H0ZM1200 380C1080 372 960 392 860 416L800 440H1200Z"/>${pines([[410,54],[436,38],[380,66],[340,48],[846,44],[872,60],[900,42],[260,60],[980,64]],()=>404,'var(--r4)')}`);
+  return w(`<circle cx="640" cy="286" r="86" fill="var(--sun)"/>${far.replace('<path','<path transform="translate(0 40)"')}
+    <path fill="var(--r2)" d="M0 350C90 312 180 352 280 336S400 300 470 322 600 356 690 340 830 300 900 322 1090 352 1200 326V440H0Z"/><path fill="var(--r3)" d="M0 384C160 350 300 384 420 376S640 366 760 378 1020 356 1200 380V440H0Z"/>
+    <path fill="var(--r4)" d="M0 418C200 398 400 404 600 402S1000 400 1200 416V440H0Z"/>
+    <g id="man" stroke="var(--r4)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="arm" d="M546 358V400h-7" stroke-width="10"/><g class="body"><circle cx="521" cy="340" r="12.500" fill="var(--r4)" stroke="none"/><path d="M546 353 612 373" stroke-width="21"/><path d="M612 374 688 395" stroke-width="13"/><path d="M688 393v7" stroke-width="9"/><path d="M536 348l10 6" stroke-width="11"/></g></g>`)}
+
+/* ---------- Diagramme ---------- */
+function drawBars(){
+  const f=$('#bars');if(!f)return;const k=tab,W=f.clientWidth,Hh=f.clientHeight;if(!W)return;
+  const r=range[k],bd=byDay(k),c=cfg(k),today=day(Date.now()),sum=t=>(bd[key(t)]||[]).reduce((a,e)=>a+val(e),0);
+  let pts=[],base=0;
+  if(r==='w'){const mo=day(today,-((new Date().getDay()+6)%7));for(let i=11;i>=0;i--){const s=day(mo,-7*i);let v=0;for(let j=0;j<7;j++)v+=sum(day(s,j));pts.push({t:s,v,l:i%3===2||!i?new Date(s).getDate()+'.'+(new Date(s).getMonth()+1)+'.':'',wk:1})}}
+  else{const n=+r;for(let i=n-1;i>=0;i--){const t=day(today,-i),d=new Date(t),st=n<=7?1:n<=14?3:n<=30?7:21;pts.push({t,v:sum(t),l:n<=7?dstr(t,{weekday:'short'}):i%st===0?d.getDate()+'.'+(d.getMonth()+1)+'.':''})}}
+  if(c&&k==='rauchen')base=c.pouch/c.lasts*(r==='w'?7:1);
+  if(c&&k==='alkohol')base=r==='w'?c.n*DR[c.drink][2]:c.limit;
+  const raw=Math.max(base*1.1,...pts.map(p=>p.v),k==='rauchen'?2:10),mag=10**Math.floor(Math.log10(raw/2)),stp=[1,2,2.5,5,10].map(m=>m*mag).find(s=>s*2>=raw),max=stp*2;
+  const L=34,B=24,T=20,iw=W-L,ih=Hh-B-T,bw=iw/pts.length,y=v=>T+ih-v/max*ih;
+  let g=[0,stp,max].map(v=>`<path d="M${L} ${y(v)}H${W}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${nf(v,1)}</text>`).join('');
+  pts.forEach((p,i)=>{const x=L+i*bw,w=Math.max(2,Math.min(30,bw*.68)),x0=x+(bw-w)/2,free=k!=='liegestuetze'&&c&&!p.v&&(p.wk?day(p.t,6):p.t)>=free1(c)&&p.t<=today;
+    if(p.v)g+=`<path fill="var(${k==='liegestuetze'?'--acc':'--two'})" d="M${x0} ${y(0)}V${Math.min(y(0),y(p.v)+Math.min(5,w/2))}q0 -${Math.min(5,w/2)} ${Math.min(5,w/2)} -${Math.min(5,w/2)}h${w-2*Math.min(5,w/2)}q${Math.min(5,w/2)} 0 ${Math.min(5,w/2)} ${Math.min(5,w/2)}V${y(0)}z"/>`;
+    else if(free)g+=`<circle cx="${x+bw/2}" cy="${y(0)-6}" r="${Math.min(4,bw*.35)}" fill="var(--acc)"/>`;
+    if(p.l)g+=`<text x="${Math.min(W-14,x+bw/2)}" y="${Hh-4}" text-anchor="middle">${p.l}</text>`;
+    g+=`<rect data-day="${p.wk?'':p.t}" x="${x}" y="0" width="${bw}" height="${Hh}" fill="transparent"><title>${dstr(p.t)}: ${nf(p.v,1)}</title></rect>`});
+  if(base)g+=`<path d="M${L} ${y(base)}H${W}" stroke="var(--ink)" stroke-width="1.500" stroke-dasharray="4 5"/><text x="${W}" y="${y(base)-7}" text-anchor="end" style="fill:var(--ink)">${k==='alkohol'&&r!=='w'?'Grenze':'früher'} ${k==='rauchen'?packs()?nf(base,1):nf(base,1)+' g':nf(base,1)+' g'}</text>`;
+  f.innerHTML=`<svg role="img" aria-label="Balkendiagramm">${g}</svg>`}
+function drawRisk(){
+  const f=$('#risk');if(!f)return;const W=f.clientWidth,Hh=f.clientHeight;if(!W)return;
+  const L=8,R=10,T=26,B=26,x=v=>L+v/15*(W-L-R),y=v=>T+(100-v)/100*(Hh-T-B),q=clock('rauchen'),yr=q?Math.min(15,q.ms/Y):null;
+  const ln=(p,c)=>`<path d="M${p.map(a=>x(a[0])+' '+y(a[1])).join('L')}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="1 7" stroke-linecap="round"/>`+p.map(a=>`<circle cx="${x(a[0])}" cy="${y(a[1])}" r="6" fill="${c}"/>`).join('');
+  let g=`<path d="M${L} ${y(100)}H${W-R}M${L} ${y(50)}H${W-R}M${L} ${y(0)}H${W-R}" stroke="var(--line)"/>`;
+  g+=ln([[0,100],[10,50]],'var(--two)')+ln([[0,100],[1,50],[15,0]],'var(--acc)');
+  g+=`<text x="${x(10)}" y="${y(50)+24}" text-anchor="middle" style="fill:var(--ink)">Lungenkrebs halbiert</text><text x="${x(1)+10}" y="${y(50)-8}" style="fill:var(--ink)">Herz halbiert</text><text x="${W-R}" y="${y(0)-36}" text-anchor="end" style="fill:var(--ink)">wie Nichtraucher</text><text x="${x(.7)}" y="${y(100)-9}">Risiko beim Weiterrauchen</text>`;
+  g+=[1,5,10,15].map(v=>`<text x="${x(v)}" y="${Hh-4}" text-anchor="${v===15?'end':'middle'}">${v===15?'15 Jahre':v}</text>`).join('');
+  if(yr>.15)g+=`<path d="M${x(yr)} ${y(100)}V${y(0)}" stroke="var(--ink)" stroke-width="2"/><text x="${x(yr)+5}" y="${y(0)-6}" style="fill:var(--ink);font-weight:700">du</text>`;
+  f.innerHTML=`<svg role="img" aria-label="Risiko für Herzkrankheit und Lungenkrebs nach Jahren ohne Rauchen">${g}</svg>`}
+function calendar(R){
+  const k=tab,now=Date.now(),off=mon[k]||0,a=new Date();a.setHours(0,0,0,0);a.setDate(1);a.setMonth(a.getMonth()+off);
+  const bd=byDay(k),c=cfg(k),n=new Date(a.getFullYear(),a.getMonth()+1,0).getDate(),lead=(a.getDay()+6)%7;
+  const mx=Math.max(1,...Object.values(bd).map(d=>d.reduce((s,e)=>s+val(e),0)));let free=0,b='';
+  for(let i=1;i<=n;i++){const t=+new Date(a.getFullYear(),a.getMonth(),i),es=bd[key(t)],v=es?es.reduce((s,e)=>s+val(e),0):0,fut=t>now;let cl='';
+    if(fut)cl='f';else{cl=mark(k,t,v,c,R,mx);if(k!=='liegestuetze'&&cl==='g')free++}
+    if(k==='liegestuetze'&&v)free++;
+    b+=`<button type="button" class="${cl}${key(t)===key(now)?' t':''}" ${fut?'disabled':`data-day="${t}"`} aria-label="${dstr(t)}${v?', '+nf(v,1):cl==='g'?', frei':''}">${i}</button>`}
+  const w={rauchen:['rauchfrei','geraucht'],alkohol:['alkoholfrei','getrunken']}[k];if(R)w[1]=k==='alkohol'?'Woche über dem Ziel':'über dem Ziel';
+  return`<section><div class="hd"><button type="button" class="ico" data-mon="-1" aria-label="Monat zurück"><svg class="i" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h2>${dstr(+a,{month:'long',year:'numeric'})}</h2><button type="button" class="ico" data-mon="1" aria-label="Monat vor" ${off>=0?'disabled style="opacity:.25"':''}><svg class="i" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+  <div class="cal">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<span>${d}</span>`).join('')}${'<i></i>'.repeat(lead)}${b}</div>
+  <div class="key">${w?`<span><i style="background:var(--acc)"></i>${pl(free,'Tag','Tage')} ${w[0]}</span>${R?'<span><i style="background:var(--tint)"></i>'+(k==='alkohol'?'Woche im Ziel':'im Ziel')+'</span>':''}<span><i style="border:2px solid var(--two)"></i>${w[1]}</span>`:`<span><i style="background:var(--acc)"></i>${pl(free,'Trainingstag','Trainingstage')}</span>`}<span>Tag antippen zum Bearbeiten</span></div></section>`}
+
+/* ---------- Seiten ---------- */
+const gear='<svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></svg>';
+const hero=(title,ms,body,fogv)=>`<header class="hero">${scene(tab,ms,fogv)}<div class="hin"><div class="top"><h1>${title}</h1><button type="button" class="ico" data-open="settings" aria-label="Einstellungen">${gear}</button></div>${body}</div></header>`;
+const clockHtml=()=>'<p class="sub" id="ck0"></p><p class="big" id="ck1"></p><p class="sub" id="ck2"></p>';
+let lastMin=0;
+function tick(){
+  if(onb)return;
+  if(tab==='heute'){const m=Math.floor(Date.now()/MIN);if(m!==lastMin){lastMin=m;render()}return}
+  if(tab==='liegestuetze')return restTick();
+  if(sheet?.id==='crave')breathe();
+  if(less()){const e=$('#ls'),l=list(tab).at(-1),a=tab==='alkohol';if(e)e.textContent=l?(a?'Letztes Getränk ':'Letzte ')+(a?ago(Date.now()-l.t).replace(/(Std\.) \d+ Min\.$/,'$1'):ago(Date.now()-l.t)):a?'Noch nichts eingetragen':'Noch keine eingetragen';return}
+  const q=clock(tab);if(!q||!$('#ck1'))return;const d=Math.floor(q.ms/D),h=Math.floor(q.ms%D/H),m=Math.floor(q.ms%H/MIN),s=Math.floor(q.ms%MIN/1e3);
+  $('#ck0').textContent=tab==='rauchen'?'Rauchfrei seit':'Alkoholfrei seit';
+  const[a,u,b]=d?[d,d===1?'Tag':'Tagen',`${h} Std. ${m} Min. ${s} Sek.`]:h?[h,h===1?'Stunde':'Stunden',`${m} Min. ${s} Sek.`]:[m,m===1?'Minute':'Minuten',s+' Sek.'];
+  $('#ck1').innerHTML=nf(a)+'<small>'+u+'</small>';$('#ck2').textContent=b;
+  const n=MS[tab].find(x=>x[0]>q.ms);if(($('#nx')?.dataset.i??'')!==String(n?n[0]:'x'))render();else if(n&&s===0)nextFill()}
+function nextFill(){lastMin=Math.floor(Date.now()/MIN);if(!MS[tab]||less())return;const q=clock(tab),M=MS[tab],ms=q?q.ms:0,i=M.findIndex(x=>x[0]>ms);if(i<0||!$('#nb'))return;const a=i?M[i-1][0]:0;
+  $('#nb').style.width=Math.max(2,(ms-a)/(M[i][0]-a)*100)+'%';$('#nl').textContent=q?'noch '+dur(M[i][0]-ms):'startet mit der Einrichtung';
+  $('#nr').textContent=q?(M[i][0]-ms<2*D?dstr(q.since+M[i][0],{weekday:'short'})+', '+time(q.since+M[i][0])+' Uhr':dstr(q.since+M[i][0],{day:'numeric',month:'short',year:'numeric'})):''}
+const steps=(M,done)=>`<ol class="steps">${M.map((x,j)=>`<li class="${j<done?'ok':j===done?'now':''}"><span class="sm mut">${x[1]}</span><b>${x[2]}</b><span class="sm">${x[3]}</span> <span class="src">${src(x[4])}</span></li>`).join('')}</ol>`;
+function goals(){const q=clock(tab),M=MS[tab],ms=q?q.ms:0,i=M.findIndex(x=>x[0]>ms),m=M[i],done=i<0?M.length:i;
+  return`<section><h2>${m?'Nächstes Ziel':'Alle Ziele erreicht'}</h2><div id="nx" data-i="${m?m[0]:'x'}">${m?`<div class="next"><p class="sm mut">${m[1]}</p><h3>${m[2]}</h3><p>${m[3]}</p><div class="bar"><i id="nb"></i></div><div class="row sm"><b id="nl"></b><span id="nr"></span></div></div>`:''}</div>
+  <details id="d-${tab}"><summary>Alle Etappen (${done} von ${M.length} erreicht)</summary>${steps(M,done)}<p class="sm mut">Durchschnittswerte aus Studien. Bei Zeitspannen zählt der Beginn. Dein Körper kann schneller oder langsamer sein.</p></details></section>`}
+const chart=(t,o,note)=>`<section><div class="hd"><h2>${t}</h2><div class="seg" role="group" aria-label="Zeitraum">${o.map(([v,l])=>`<button type="button" data-r="${v}" aria-pressed="${range[tab]===v}">${l}</button>`).join('')}</div></div><div class="fig" id="bars"></div>${note||''}</section>`;
+const kpi=a=>`<section class="kpi">${a.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</section>`;
+const sources=ks=>`<details id="q-${tab}"><summary>Quellen</summary><div class="srcs sm">${ks.map(k=>`<p style="margin-bottom:10px">${src(k)}: ${SRC[k][1]}</p>`).join('')}</div></details>`;
+const fact=(n,t,x,k)=>`<div class="fact">${n?`<p class="n">${n}</p>`:''}<b>${t}</b><p>${x} <span class="src">${src(k)}</span></p></div>`;
+const setup=(t,x)=>`<p class="big" style="font-size:44px;line-height:1.05;margin:26px 0 12px">${t}</p><p class="sub" style="max-width:264px;margin:auto">${x}</p>`;
+const desc=e=>e.k==='verlangen'?'Geschafft':e.k==='rauchen'?packs()?'Zigarette':nf(e.g,2)+' g':e.k==='alkohol'?DR[e.d][0]+(DR[e.d][1]?' '+DR[e.d][1]:''):e.n+' Liegestütze';
+const cig=i=>`<svg viewBox="0 0 56 42"><g transform="rotate(-24 28 21)"><rect x="5" y="${21-[2.5,4,6][i]}" width="46" height="${[5,8,12][i]}" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="${21-[2.5,4,6][i]}" width="12" height="${[5,8,12][i]}" rx="2" fill="currentColor"/></g></svg>`;
+
+let fresh=null;
+const chips=(cur,a)=>`<div class="chips">${Object.entries(TR).map(([k,n])=>`<button type="button" data-${a}="${k}" aria-pressed="${cur===k}">${n}</button>`).join('')}</div>`;
+const freshE=()=>fresh&&S.e[fresh.id]&&!S.e[fresh.id].x&&Date.now()-fresh.t<10*MIN?S.e[fresh.id]:null;
+function smokeLog(c,n){const f=freshE(),w=list('verlangen').filter(e=>e.t>=monday(Date.now())).length;
+  return`<section><div class="hd"><h2>Eine geraucht?</h2><button type="button" class="lnk" data-day="${day(Date.now())}">${n?'Heute: '+n:'Nachtragen'}</button></div><div class="picks${c.unit==='st'?' one':''}">${c.unit==='st'?`<button type="button" data-smoke="0.75">${cig(1)}Zigarette eintragen</button>`:SIZES.map((s,i)=>`<button type="button" data-smoke="${c.sizes[i]}">${cig(i)}${s}<small>${nf(c.sizes[i],2)} g</small></button>`).join('')}</div>
+  ${f?`<p style="margin-top:16px;font-weight:600">Was war der Auslöser?</p>${chips(f.w,'why')}`:''}
+  <button type="button" class="cta" data-open="crave" style="margin-top:14px">Verlangen? 3 Minuten durchatmen</button>${w?`<p class="sm mut" style="text-align:center;margin-top:8px">Diese Woche ${w}-mal widerstanden</p>`:''}</section>`}
+const vs=R=>R.prev==null||R.prev>R.base?'früher':'letzte Woche';
+const stopBtn=(t,k)=>`<button type="button" class="${k}" data-open="stop" style="margin-top:14px${k==='sec'?';background:var(--bg)':''}">${t}</button>`;
+const goalCard=(h,t,x,p,over,l,rr,more)=>`<section><h2>${h}</h2><div class="next"><h3>${t}</h3><p>${x}</p>${p==null?'':`<div class="bar"><i class="${over?'over':''}" style="width:${Math.min(100,Math.max(2,p*100))}%"></i></div><div class="row sm"><b>${l}</b><span>${rr}</span></div>`}${more}</div></section>`;
+function weekGoal(R){const c=R.c,g=R.goal,near=g<.3,wk=R.avg(R.w,Infinity),days=c.stop?Math.round((day(c.stop)-day(Date.now()))/D):null,over=R.today>g+.001,p=packs();
+  if(near||days!==null&&days<=0)return goalCard('Nächstes Ziel',near?'Du bist bereit zum Aufhören':'Heute ist dein Rauchstopp',near?'Du rauchst kaum noch. Jetzt ist ein guter Moment für den letzten Schritt.':'Den Termin hast du dir selbst gesetzt. Du kannst ihn in den Einstellungen verschieben.',null,0,'','',stopBtn('Jetzt ganz aufhören','cta'));
+  return goalCard('Ziel dieser Woche',`Höchstens ${amt(g)} am Tag`,p?`Das Ziel liegt rund ${nf(c.step)}\u00a0% unter deinem Schnitt von ${vs(R)==='früher'?'früher':'letzter Woche'}, abgerundet auf ganze Zigaretten.`:`Das sind etwa ${pl(Math.max(1,Math.round(g/c.sizes[1])),'normale Zigarette','normale Zigaretten')} und ${nf(c.step)}\u00a0% weniger als ${vs(R)}.`,R.today/g,over,'heute '+(p?nf(R.today):amt(R.today)),over?(p?nf(R.today-g):amt(R.today-g))+' darüber':'noch '+(p?nf(g-R.today):amt(g-R.today)),
+  `${wk==null?'':`<p class="sm" style="margin-top:12px">Schnitt diese Woche: ${amt(wk)} am Tag${wk<=g?', im Ziel':''}</p>`}${days?`<p class="sm" style="margin-top:4px">Noch ${pl(days,'Tag','Tage')} bis zu deinem Rauchstopp am ${dstr(c.stop,{day:'numeric',month:'long'})}</p>`:''}${stopBtn('Jetzt ganz aufhören','sec')}`)}
+function alcGoal(R){const g=R.budget(R.w),v=R.week(R.w),over=v>g+.001,b=DR[R.c.drink],part=g<R.goal*7-.01;
+  if(R.near&&!over)return goalCard('Nächstes Ziel',R.prev?'Du trinkst kaum noch etwas':'Letzte Woche ganz ohne Alkohol','Wenn du magst, lass ihn ganz weg, für einen Monat oder ohne Enddatum. Sonst gilt: höchstens ein Getränk pro Woche.',null,0,'','',stopBtn('Ganz verzichten','cta'));
+  return goalCard('Ziel dieser Woche',`Höchstens ${nf(g)} g Alkohol`,`Das sind etwa ${nf(g/b[2],1)}-mal ${b[0]}${b[1]?' ('+b[1]+')':''}. ${part?'Die Woche ist angebrochen, darum zählt nur der Anteil bis Sonntag.':`Das Ziel liegt ${nf(R.c.step)}\u00a0% unter ${vs(R)==='früher'?'deiner früheren Menge':'der letzten Woche'}.`}`,v/g,over,'bisher '+nf(v)+' g',over?nf(v-g)+' g darüber':'noch '+nf(g-v)+' g',stopBtn('Ganz verzichten','sec'))}
+/* befristeter Verzicht, zum Beispiel Dry January */
+const chName=c=>{const a=new Date(c.from),b=new Date(c.until);return a.getMonth()===0&&a.getDate()===1&&b.getMonth()===0&&b.getDate()===31?'Dry January':'Deine alkoholfreie Zeit'};
+function chState(c){if(!c?.from||!c.until||c.mode!=='quit')return null;const td=day(Date.now()),m=sums('alkohol'),n=Math.round((day(c.until)-day(c.from))/D)+1,i=Math.round((td-day(c.from))/D)+1,ds=[...Array(Math.min(n,366))].map((_,j)=>{const t=day(c.from,j);return{t,v:m[key(t)]||0}});
+  return{n,i,ds,free:ds.filter(d=>d.t<td&&!d.v).length,name:chName(c)}}
+function chCard(c){const q=chState(c);if(!q)return'';const td=day(Date.now()),end=dstr(c.until,{day:'numeric',month:'long'});
+  if(q.i<1)return`<section><h2>${q.name}</h2><div class="next"><h3>${q.i===0?'Morgen geht es los':'Noch '+pl(1-q.i,'Tag','Tage')}</h3><p>Start ist am ${dstr(c.from,{day:'numeric',month:'long'})}, dann sind es ${pl(q.n,'Tag','Tage')} bis ${end}.</p></div></section>`;
+  const dots=`<div class="dots" role="img" aria-label="${q.free} Tage geschafft">${q.ds.map(d=>`<i class="${d.v?'u':d.t<=td?'g':''}${d.t===td?' t':''}" title="${dstr(d.t)}"></i>`).join('')}</div>`;
+  if(q.i>q.n)return`<section><h2>${q.name} ist vorbei</h2><div class="next"><h3>${q.free} von ${q.n} Tagen alkoholfrei</h3>${dots}<p>Wie möchtest du weitermachen?</p><button type="button" class="cta" data-do="chgo" style="margin-top:14px">Weiter ohne Alkohol</button><button type="button" class="sec" data-do="chless" style="background:var(--bg)">Ab jetzt reduzieren</button></div></section>`;
+  return`<section><h2>${q.name}</h2><div class="next"><h3>Tag ${q.i} von ${q.n}</h3>${dots}<p class="sm">${pl(q.free,'Tag','Tage')} geschafft, Ziel ist der ${end}.</p></div></section>`}
+function gaps(R){const a=[0,1,2,3].map(i=>[['Diese Woche','Letzte Woche','Vor 2 Wochen','Vor 3 Wochen'][i],R.gap(day(R.w,-7*i),day(R.w,7-7*i))]).filter(x=>x[1]!=null),m=Math.max(...a.map(x=>x[1]));
+  return`<section><h2>Abstand zwischen zwei Zigaretten</h2>${a.length?`<div class="rows">${a.map(([n,v])=>`<span class="sm">${n}</span><i style="width:${v/m*100}%"></i><b class="sm">${hm(v)}</b>`).join('')}</div><p class="sm mut" style="margin-top:12px">Durchschnitt innerhalb eines Tages, die Nacht zählt nicht mit.</p>`:'<p class="mut">Erscheint, sobald du an einem Tag zwei Zigaretten eingetragen hast.</p>'}</section>`}
+function patterns(){const from=day(Date.now(),-30),l=list('rauchen').filter(e=>e.t>=from&&real(e)),v=list('verlangen').filter(e=>e.t>=from);
+  if(l.length<5)return`<section><h2>Deine Auslöser</h2><p class="mut">Nach ${pl(5-l.length,'weiteren Zigarette','weiteren Zigaretten')} siehst du hier, wann und warum du rauchst.</p></section>`;
+  const cnt={},hr=Array(6).fill(0);l.forEach(e=>{if(e.w)cnt[e.w]=(cnt[e.w]||0)+1;hr[Math.floor(new Date(e.t).getHours()/4)]++});
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5),mh=Math.max(...hr),pk=hr.indexOf(mh),won={};v.forEach(e=>{if(e.w)won[e.w]=(won[e.w]||0)+1});
+  return`<section><h2>Deine Auslöser</h2><p style="margin-bottom:16px">${top.length?`Am häufigsten: <b>${TR[top[0][0]]}</b>. `:''}Am meisten rauchst du zwischen ${pk*4} und ${pk*4+4} Uhr.</p>${top.length?`<div class="rows">${top.map(([k,n])=>`<span class="sm">${TR[k]}</span><i style="width:${n/top[0][1]*100}%;background:var(--two)"></i><b class="sm">${n}</b>`).join('')}</div>`:'<p class="mut">Tippe nach dem Eintragen einen Auslöser an, dann erscheint hier die Rangliste.</p>'}${v.length?`<p class="sm" style="margin-top:14px">${v.length}-mal widerstanden${Object.keys(won).length?', davon '+Object.entries(won).sort((a,b)=>b[1]-a[1]).map(([k,n])=>TR[k]+' '+n).join(', '):''}</p>`:''}
+  <div class="hrs" role="img" aria-label="Zigaretten nach Uhrzeit">${hr.map((n,i)=>`<div>${n||''}<i style="height:${n/mh*76}px"></i>${i*4}–${i*4+4}</div>`).join('')}</div><p class="sm mut" style="margin-top:12px">Letzte 30 Tage, Anzahl der Zigaretten nach Uhrzeit.</p></section>`}
+const mini=k=>scene(k,clock(k)?.ms,k==='rauchen'&&isLess()?Math.max(.04,.9-.86*Math.max(0,reduce().down||0)):undefined).replace('viewBox="0 0 1200 440" preserveAspectRatio="xMidYMax slice"','viewBox="0 120 1200 300"').replace(' id="man"','');
+function lineChart(){
+  const f=$('#line');if(!f)return;const W=f.clientWidth,Hh=f.clientHeight;if(!W)return;const P=weekBest(),B=26,T=26,L=30,x0=P[0].i,x1=Math.max(P.at(-1).i,x0+1),mx=Math.max(...P.map(p=>p.v)),mn=Math.min(...P.map(p=>p.v)),lo=Math.max(0,Math.floor((mn-3)/5)*5),hi=lo+Math.max(1,Math.ceil((mx+2-lo)/10))*10;
+  const x=i=>L+14+(i-x0)/(x1-x0)*(W-L-30),y=v=>T+(hi-v)/(hi-lo)*(Hh-T-B),pts=P.map(p=>x(p.i)+' '+y(p.v)),z=P.at(-1),every=Math.ceil(P.length/5);
+  let g=[lo,(lo+hi)/2,hi].map(v=>`<path d="M${L} ${y(v)}H${W}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${nf(v,1)}</text>`).join('');
+  g+=`<path d="M${pts.join('L')}L${x(z.i)} ${y(lo)}L${x(x0)} ${y(lo)}Z" fill="var(--tint)" opacity=".7"/><path d="M${pts.join('L')}" fill="none" stroke="var(--acc)" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"/>`;
+  P.forEach((p,j)=>{const e=j===P.length-1;g+=`<circle cx="${x(p.i)}" cy="${y(p.v)}" r="${e?7:P.length>20?0:4}" fill="var(--acc)"/>`;if((P.length-1-j)%every===0)g+=`<text x="${x(p.i)}" y="${Hh-4}" text-anchor="${e?'end':'middle'}" ${e?`dx="14"`:''}>${new Date(p.t).getDate()}.${new Date(p.t).getMonth()+1}.</text>`});
+  g+=`<text x="${x(z.i)+8}" y="${y(z.v)-13}" text-anchor="end" style="fill:var(--ink);font-weight:800;font-size:16px">${z.v}</text>`;
+  f.innerHTML=`<svg role="img" aria-label="Bester Satz pro Woche, zuletzt ${z.v}">${g}</svg>`}
+/* bester Satz je Trainingswoche */
+function weekBest(){const m={},w0=monday(Date.now()),n=span==='j'?52:12;for(const e of list('liegestuetze')){const w=monday(e.t);m[w]=Math.max(m[w]||0,e.n)}
+  return Object.entries(m).map(([t,v])=>({t:+t,v,i:Math.round((+t-w0)/(7*D))})).filter(p=>p.i>-n&&p.i<=0).sort((a,b)=>a.i-b.i)}
+let span='12';
+function records(l){const top=o=>Object.entries(o).reduce((a,b)=>b[1]>a[1]?b:a,[0,0]),d={},w={};let bs=null;for(const e of l){if(!bs||e.n>bs.n)bs=e;const k=day(e.t),m=monday(e.t);d[k]=(d[k]||0)+e.n;w[m]=(w[m]||0)+e.n}
+  let run=0,best=0,end=0,p=null;for(const t of Object.keys(d).map(Number).sort((a,b)=>a-b)){run=p!==null&&day(p,1)===t?run+1:1;if(run>best){best=run;end=t}p=t}
+  return{bs,bd:top(d),bw:top(w),run:best,end}}
+
+function progress(l){if(!l.length)return'';const R=records(l),P=weekBest(),d=t=>dstr(t,{day:'numeric',month:'long',year:'numeric'}),row=(n,x,v)=>`<div class="cmp"><span>${n}<span class="sm mut">${x}</span></span><b>${v}</b></div>`,f=P[0],z=P.at(-1);
+  return`<section><div class="hd"><h2>Deine Steigerung</h2><div class="seg" role="group" aria-label="Zeitraum">${[['12','12 W'],['j','1 Jahr']].map(([v,n])=>`<button type="button" data-span="${v}" aria-pressed="${span===v}">${n}</button>`).join('')}</div></div>${P.length>1?`<p style="margin-bottom:8px">Dein bester Satz pro Woche: ${z.v===f.v?'gleichbleibend bei '+z.v:'von '+f.v+' auf '+z.v}.</p><div class="line" id="line"></div>`:'<p class="mut">Die Kurve erscheint ab der zweiten Trainingswoche.</p>'}</section>
+  <section><h2>Bestleistungen</h2>${row('Bester Satz',d(R.bs.t),nf(R.bs.n))}${row('Bester Tag',d(+R.bd[0]),nf(R.bd[1]))}${row('Beste Woche','ab '+d(+R.bw[0]),nf(R.bw[1]))}${row('Längste Serie','bis '+d(R.end),pl(R.run,'Tag','Tage'))}</section>`}
+
+/* ---------- Motivation ---------- */
+const savedAll=()=>mods().reduce((a,k)=>a+(k==='liegestuetze'?0:saved(k)),0);
+const reason=()=>{const w=cfg('app')?.why||[];return w.length?w[Math.floor(day(Date.now())/D)%w.length]:null};
+function motivation(){const a=cfg('app'),w=reason(),g=a?.goal,money=mods().some(k=>k!=='liegestuetze'&&cfg(k));let o='<section><h2>Wofür du es machst</h2>';
+  o+=w?`<button type="button" class="why" data-open="why" style="width:100%;text-align:left"><span class="sm mut">Dein Grund für heute</span><b>${esc(w)}</b></button>`:'<button type="button" class="sec" data-open="why" style="margin-top:0">Deine Gründe festhalten</button>';
+  if(money){if(g){const v=savedAll(),p=v/g.e,st=Math.min(...['rauchen','alkohol'].filter(k=>mods().includes(k)&&cfg(k)).map(k=>cfg(k).start)),n=(Date.now()-st)/D,left=v>0&&n>=3?Math.ceil((g.e-v)/(v/n)):null;
+      o+=`<button type="button" class="why" data-open="save" style="width:100%;text-align:left;margin-top:12px"><span class="sm mut">Sparziel</span><b>${esc(g.n)}</b><div class="bar" style="margin:12px 0 8px"><i style="width:${Math.min(100,Math.max(2,p*100))}%"></i></div><span class="row sm"><span style="font-weight:700">${eur(v)} von ${eur(g.e)}</span><span>${p>=1?'erreicht, gönn es dir':left&&left<3650?'noch etwa '+dur(left*D):''}</span></span></button>`}
+    else o+='<button type="button" class="sec" data-open="save">Sparziel festlegen</button>'}
+  return o+'</section>'}
+/* Erfolge werden aus den Einträgen berechnet und nicht gespeichert */
+function freeDays(k){const f=since(k);if(f==null)return 0;const m=byDay(k),td=day(Date.now());let n=0;for(let t=f;t<td;t=day(t,1))if(!m[key(t)])n++;return n}
+function trophies(){const on=mods(),G=[],add=(n,v,ts,u)=>G.push({n,v,ts,u});
+  if(on.includes('rauchen')&&cfg('rauchen')){add('Rauchfreie Tage',freeDays('rauchen'),[1,3,7,14,30,60,100,365]);add('Verlangen widerstanden',list('verlangen').length,[1,5,10,25,50,100,250])}
+  if(on.includes('alkohol')&&cfg('alkohol'))add('Alkoholfreie Tage',freeDays('alkohol'),[1,3,7,14,31,60,100,365]);
+  if(on.includes('liegestuetze')){const l=list('liegestuetze');add('Liegestütze insgesamt',l.reduce((a,e)=>a+e.n,0),[50,100,500,1000,2500,5000,10000,25000]);add('Trainingstage in Folge',l.length?records(l).run:0,[2,3,5,7,14,30])}
+  if(on.some(k=>k!=='liegestuetze'&&cfg(k)))add('Gespart',savedAll(),[10,25,50,100,250,500,1000,2500],'€');return G}
+const tn=(g,t)=>g.u?eur(t).replace(/,00/,''):nf(t);
+const reached=()=>trophies().flatMap(g=>g.ts.filter(t=>g.v>=t).map(t=>({id:g.n+t,x:g.n+': '+tn(g,t)})));
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let seen=null;
+function news(){let o='';const r=reached();seen??=lsGet('tracker.app.seen');if(!Array.isArray(seen)){seen=r.map(x=>x.id);lsSet('tracker.app.seen',seen)}
+  const n=r.filter(x=>!seen.includes(x.id));
+  if(n.length)o+=`<div class="rest"><div class="row" style="align-items:center"><div><p class="sm" style="font-weight:600">Neuer Erfolg</p><p style="font-size:20px;font-weight:800;line-height:1.2">${n.slice(-2).map(x=>x.x).join('<br>')}</p></div><button type="button" data-do="seen">Super</button></div></div>`;
+  if(backupDue())o+=`<div class="rest"><p style="font-weight:700">Zeit für eine Sicherung</p><p class="sm" style="margin:2px 0 12px">Deine Einträge liegen nur auf diesem Gerät. Wenn du die App oder die Browserdaten löschst, sind sie weg.</p><div style="display:flex;gap:8px"><button type="button" data-do="export">Jetzt sichern</button><button type="button" data-do="later">Später</button></div></div>`;
+  return o}
+/* Nur in der eigenständigen Fassung, solange sie noch im Browser statt vom Startbildschirm läuft */
+const inBrowser=!!$('link[rel=manifest]')&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches;
+const installHint=()=>inBrowser?`<div class="rest" id="inst"><p style="font-weight:700">Erst installieren, dann eintragen</p><p class="sm" style="margin-top:2px">Tippe in Safari auf Teilen (eventuell unter „…“), dann auf „Zum Home-Bildschirm“, und öffne Klar von dort. Die installierte App hat ihren eigenen Speicher: Was du hier im Browser einträgst, fehlt dort.</p></div>`:'';
+/* Erinnerung nur ohne Abgleich: ab 20 Einträgen, dann alle 14 Tage */
+let cloud=!!self.claude?.use;
+function backupDue(){if(cloud)return false;const now=Date.now(),b=lsGet('tracker.app.bak');if(typeof b==='number')return now-b>14*D;return Object.keys(S.e).length>=20}
+function trophyList(){const G=trophies();if(!G.length)return'';const N=G.map(g=>({...g,t:g.ts.find(t=>g.v<t)})),nx=N.filter(g=>g.t).sort((a,b)=>b.v/b.t-a.v/a.t).slice(0,2),cnt=G.reduce((a,g)=>a+g.ts.filter(t=>g.v>=t).length,0);
+  return`<section><h2>Nächste Erfolge</h2>${nx.map(g=>`<div style="margin-bottom:18px"><div class="row"><b>${g.n}: ${tn(g,g.t)}</b><span class="sm mut">${g.u?eur(g.v):nf(g.v)}</span></div><div class="bar" style="margin:8px 0 0;background:var(--soft)"><i style="width:${Math.max(2,g.v/g.t*100)}%"></i></div></div>`).join('')}
+  <details id="d-troph"><summary>Alle Erfolge (${cnt} erreicht)</summary>${G.map(g=>`<p style="font-weight:600;margin-top:10px">${g.n}</p><div class="chips" style="margin:8px 0 14px">${g.ts.map(t=>`<span style="border-radius:22px;padding:6px 13px;font-weight:600;font-size:14px;${g.v>=t?'background:var(--acc);color:var(--on)':'background:var(--soft);color:var(--mut)'}">${tn(g,t)}</span>`).join('')}</div>`).join('')}</details></section>`}
+
+/* ---------- Einrichtung beim ersten Start ---------- */
+let onb=null;
+const needOnb=()=>{const a=cfg('app');return a?!a.done:!Object.keys(S.c).some(k=>k!=='app'&&cfg(k))&&!Object.values(S.e).some(e=>!e.x)};
+const obSteps=()=>['wahl',...mods().filter(k=>k!=='liegestuetze'),'warum'];
+function onboarding(){const st=obSteps(),i=Math.min(onb.step,st.length-1),k=st[i],on=mods();let b='';
+  if(k==='wahl')b=`<h1>Willkommen bei Klar</h1><p style="margin-bottom:20px">Was möchtest du nutzen? Du kannst das später jederzeit ändern.</p>${installHint()}${MODS.map(([m,n,x])=>`<button type="button" class="pan pick" data-tab="${m}" data-mod="${m}" aria-pressed="${on.includes(m)}">${mini(m)}<span class="tx"><b>${n}</b>${x}</span><span class="ck"><svg class="i" viewBox="0 0 24 24" style="stroke-width:3"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></span></button>`).join('')}<button type="button" class="lnk" data-do="import">Ich habe schon eine Sicherung</button>`;
+  else if(k==='warum')b=`<h1>Was treibt dich an?</h1><p>Deine Gründe siehst du auf der Startseite und wenn das Verlangen kommt.</p>${whyFields()}${on.some(m=>m!=='liegestuetze')?`<h2 style="margin:32px 0 0">Worauf sparst du?</h2>${saveFields()}`:''}`;
+  else b=`<h1>${MODS.find(m=>m[0]===k)[1]}</h1><p>Schätzwerte reichen. Du kannst alles später anpassen.</p>${FIELDS[k](cfg(k)||{})}`;
+  return`<main class="home ob" id="ob" data-tab="${k==='wahl'||k==='warum'?'heute':k}"><div class="stp" aria-label="Schritt ${i+1} von ${st.length}">${st.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div><form class="fm" novalidate>${b}<div class="foot">${i?'<button type="button" class="sec" data-do="obback">Zurück</button>':''}<button class="cta" data-save="ob">${k==='warum'?'Los geht’s':'Weiter'}</button></div></form></main>`}
+const setApp=p=>{const a=cfg('app')||{done:1};S.c.app=cleanC('app',{mods:mods(),...a,...p,u:Date.now()})};
+const whyFields=()=>`<label for="wy">Deine Gründe, einer pro Zeile</label><textarea id="wy" rows="4" maxlength="500">${esc((cfg('app')?.why||[]).join('\n'))}</textarea><div class="chips">${WHYS.map(w=>`<button type="button" data-addwhy="${w}">${w}</button>`).join('')}</div>`;
+const saveFields=()=>{const g=cfg('app')?.goal;return`<div class="two">${fld('gn','Wunsch',esc(g?.n||''),'type="text" maxlength="40"')}${fld('ge','Betrag (€)',g?.e||'')}</div>`};
+const readWhy=()=>$('#wy').value.split('\n'),readGoal=()=>num($('#ge')?.value,0,1e6,0)>=1?{n:$('#gn').value.trim()||'Mein Wunsch',e:$('#ge').value}:undefined;
+
+/* ---------- Pausentimer ---------- */
+let rest=null,pref={len:90,snd:true},ac=null;try{pref={...pref,...JSON.parse(localStorage.getItem('tracker.app.pause'))}}catch{}
+const savePref=()=>{try{localStorage.setItem('tracker.app.pause',JSON.stringify(pref))}catch{}};
+function startRest(){rest={end:Date.now()+pref.len*1e3,len:pref.len};try{ac??=new(self.AudioContext||self.webkitAudioContext)();ac.resume()}catch{}}
+function beep(){try{navigator.vibrate?.([200,100,200])}catch{}if(!pref.snd||!ac)return;try{[0,.25].forEach(o=>{const a=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+o;a.frequency.value=880;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);a.connect(g).connect(ac.destination);a.start(t);a.stop(t+.2)})}catch{}}
+function restTick(){const e=$('#rt');if(!rest||!e)return;const l=Math.ceil((rest.end-Date.now())/1e3);
+  if(l<=0&&!rest.done){rest.done=true;if(l>-3)beep()}
+  e.textContent=l>0?Math.floor(l/60)+':'+p2(l%60):'Bereit';$('#rl').textContent=l>0?'Pause':'Pause vorbei, nächster Satz';$('#rb').style.width=Math.max(0,Math.min(100,l/rest.len*100))+'%'}
+const restHtml=()=>rest?`<div class="rest"><div class="row" style="align-items:center"><div><p class="sm" id="rl" style="font-weight:600"></p><p class="t" id="rt"></p></div><div style="display:flex;gap:8px"><button type="button" data-do="plus">+30 s</button><button type="button" data-do="endrest">Beenden</button></div></div><div class="bar" style="margin:8px 0 0"><i id="rb"></i></div></div>`:'';
+
+const PAGES={
+heute(){const now=Date.now(),td=day(now),on=mods(),has=k=>on.includes(k),cs=has('rauchen')?cfg('rauchen'):null,ca=has('alkohol')?cfg('alkohol'):null,R=cs?reduce():null,A=ca&&isLess('alkohol')?reduce('alkohol'):null,L=isLess(),qs=clock('rauchen'),qa=clock('alkohol'),pu=list('liegestuetze'),pt=pu.filter(e=>e.t>=td),at=list('alkohol').filter(e=>e.t>=td),ch=chState(ca),un=packs()?'':'<small>g</small>',ug=packs()?'':' g';
+  const dd=(q,w)=>q.ms>=D?[nf(Math.floor(q.ms/D))+`<small>${Math.floor(q.ms/D)===1?'Tag':'Tage'}</small>`,w]:q.ms>=H?[Math.floor(q.ms/H)+'<small>Std.</small>',w]:[Math.floor(q.ms/MIN)+'<small>Min.</small>',w];
+  const none=['–','Noch nicht eingerichtet'],sm=!cs?none:L?[nf(R.today,1)+un,(R.goal<.3?'heute':'von '+nf(R.goal,1)+ug)+(R.last?', letzte '+ago(now-R.last.t).replace(/(Std\.) \d+ Min\.$/,'$1'):'')]:dd(qs,'rauchfrei'),al=!ca?none:A?[nf(A.week(A.w))+'<small>g</small>','diese Woche'+', von '+nf(A.budget(A.w))+' g']:at.length?[nf(at.reduce((a,e)=>a+val(e),0),1)+'<small>g</small>','heute getrunken']:dd(qa,'alkoholfrei'+(ch&&ch.i>0&&ch.i<=ch.n?`, Tag ${ch.i} von ${ch.n}`:''));
+  const ln=pu.length?pu.at(-1).n:10,pn=(k,t,[b,x],btn)=>!has(k)?'':`<div class="pan" data-tab="${k}">${mini(k)}<a href="#${k}"><span>${t}</span><b>${b}</b><span>${x}</span></a>${btn}</div>`;
+  let o=`<main class="home"><div class="top" style="margin-bottom:18px"><div><p class="mut" style="font-weight:600">${dstr(now)}</p><h1>Heute</h1></div><button type="button" class="ico" data-open="settings" aria-label="Daten">${gear}</button></div>${installHint()}${news()}<section>`
+  +pn('rauchen','Rauchen',sm,cs?`<button type="button" data-smoke="${cs.sizes[1]}">+ Zigarette</button>`:'')+(cs&&freshE()?`<p style="font-weight:600;margin-top:4px">Was war der Auslöser?</p>${chips(freshE().w,'why')}<div style="height:16px"></div>`:'')
+  +pn('alkohol','Alkohol',al,ca?`<button type="button" data-drink="${ca.drink}">+ ${DR[ca.drink][0]}</button>`:'')
+  +pn('liegestuetze','Liegestütze',[nf(pt.reduce((a,e)=>a+e.n,0)),pt.length?pl(pt.length,'Satz','Sätze')+' heute':'Heute noch kein Satz'],`<button type="button" data-push="${ln}">+ ${ln}</button>`)+'</section>';
+  const K=[['rauchen','Rauchen',packs()?'Zigaretten am Tag':'g Tabak am Tag',-1],['alkohol','Alkohol','g Alkohol am Tag',-1],['liegestuetze','Liegestütze','Liegestütze am Tag',1]],M=Object.fromEntries(K.map(([k])=>[k,sums(k)])),act=K.filter(([k])=>has(k)&&since(k)!=null);o+=motivation();
+  if(!act.length)return o+'<section><h2>So startest du</h2><p>Tippe oben auf einen Bereich und richte ihn ein. Danach erscheinen hier dein Wochenrückblick und die Zusammenhänge.</p></section></main>';
+  const days=[...Array(7)].map((_,i)=>day(td,i-6));
+  o+=`<section><h2>Deine letzten 7 Tage</h2><div class="wk"><span></span>${days.map(t=>`<span>${dstr(t,{weekday:'short'}).replace('.','')}</span>`).join('')}${act.map(([k,n])=>{const mx=Math.max(1,...Object.values(M[k]));return`<div data-tab="${k}"><a href="#${k}">${n}</a>${days.map(t=>{const v=M[k][key(t)]||0;return`<i class="${mark(k,t,v,cfg(k),k==='rauchen'?L?R:null:k==='alkohol'?A:null,mx)}" title="${dstr(t)}: ${nf(v,1)}"></i>`}).join('')}</div>`}).join('')}</div><p class="sm mut" style="margin-top:12px">Kräftig: frei oder viel trainiert. Hell: im Ziel oder trainiert. Umrandet: geraucht oder getrunken.</p></section>`;
+  const rows=act.map(([k,n,u,good])=>{const a=avgOf(M[k],k,day(td,-7),td),b=avgOf(M[k],k,day(td,-14),day(td,-7));if(a==null)return'';
+    const d=b==null?null:a-b,p=b?Math.round(Math.abs(d)/b*100):null,same=d!=null&&(Math.abs(d)<.05||p===0);
+    return`<div class="cmp"><span>${n}<span class="sm mut">${d==null?'noch kein Vergleich':same?'gleich wie davor':(p==null?'':nf(p)+'\u00a0% ')+(d<0?'weniger':'mehr')+' als davor'+(d*good>0?', gut so':'')}</span></span><span style="text-align:right"><b>${nf(a,1)}</b><span class="sm mut">${u}</span></span></div>`}).join('');
+  const eu=savedAll(),rs=cs?list('verlangen').filter(e=>e.t>=day(td,-6)).length:0;
+  o+=`<section><h2>Wochenrückblick</h2>${rows?`<p class="sm mut">Letzte 7 volle Tage im Vergleich zu den 7 Tagen davor</p>${rows}`:'<p class="mut">Ab morgen siehst du hier deinen Schnitt und den Vergleich zur Vorwoche.</p>'}${cs||ca?`<div class="cmp"><span>Gespart<span class="sm mut">seit dem Start</span></span><b>${eur(eu)}</b></div>`:''}${rs?`<div class="cmp"><span>Verlangen widerstanden<span class="sm mut">in den letzten 7 Tagen</span></span><b>${rs}-mal</b></div>`:''}</section>`;
+  if(cs){const bl=(k,a,b,t)=>{const l=has(k)&&link(k);if(!l)return'';if(Math.min(...l.n)<3)return`<p class="mut" style="margin-bottom:16px">${t}: Dafür braucht es je drei Tage ${a[0].toLowerCase()+a.slice(1)} und ${b[0].toLowerCase()+b.slice(1)}. Bisher sind es ${l.n[0]} und ${l.n[1]}.</p>`;
+      const mx=Math.max(...l.v,.01),df=l.v[0]-l.v[1],p=l.v[1]?Math.round(Math.abs(df)/l.v[1]*100):null;
+      return`<div style="margin-bottom:24px"><p style="font-weight:700;margin-bottom:10px">${Math.abs(df)<.05||p!==null&&p<5?`${a} rauchst du etwa gleich viel`:`${a} rauchst du ${p==null?'':p+'\u00a0% '}${df>0?'mehr':'weniger'}`}</p><div class="rows">${[[a,0],[b,1]].map(([n,i])=>`<span class="sm">${n}</span><i style="width:${l.v[i]/mx*100}%;background:var(${i?'--mut':'--two'})"></i><b class="sm">${nf(l.v[i],1)}${ug}</b>`).join('')}</div></div>`};
+    const h=bl('alkohol','Mit Alkohol','Ohne Alkohol','Rauchen und Alkohol')+bl('liegestuetze','Mit Training','Ohne Training','Rauchen und Training');
+    if(h)o+=`<section><h2>Was zusammenhängt</h2>${h}<p class="sm mut">${packs()?'Zigaretten':'Tabak'} pro Tag in den letzten 60 Tagen. Das zeigt ein Muster, keinen Beweis für die Ursache.</p></section>`}
+  return o+trophyList()+'</main>'},
+rauchen(){const c=cfg(tab),q=clock(tab),R=less()?reduce():null;
+  let o=R?hero('Rauchen',0,`<p class="sub">Heute geraucht</p><p class="big">${nf(R.today,1)}${packs()?'':'<small>g</small>'}</p><p class="sub" id="ls"></p><p class="sub">${R.down==null?'Dein Schnitt folgt ab morgen':R.down>=.005?nf(R.down*100)+' % weniger als früher':R.down<=-.005?nf(-R.down*100)+' % mehr als früher':'So viel wie früher'}</p>`,Math.max(.04,.9-.86*Math.max(0,R.down||0)))+'<main>':hero('Rauchen',q?.ms,c?clockHtml():setup('Die Sicht wird klarer','Je länger du nicht rauchst, desto weniger Nebel liegt über den Bergen.'))+'<main>';
+  if(!c)o+='<section><button type="button" class="cta" data-open="settings">Einrichten</button></section>'+goals();
+  else{const used=q.l.reduce((a,e)=>a+val(e),0),av=Math.max(0,c.pouch/c.lasts*q.days-used),bd=byDay(tab)[key(Date.now())]||[];
+    const eu=eur(saved(tab));
+    o+=smokeLog(c,bd.length)+(R?weekGoal(R)+kpi([[eu,'gespart'],[R.a7==null?'–':nf(R.a7,1)+(packs()?'':' g'),'Schnitt am Tag'],[nf(av,av<100&&!packs()?1:0)+(packs()?'':' g'),packs()?'Zigaretten weniger':'weniger geraucht']])+gaps(R):kpi([[eu,'gespart'],[nf(av,av<100&&!packs()?1:0)+(packs()?'':' g'),packs()?'nicht geraucht':'Tabak nicht geraucht'],[short(q.best),'längste Pause']])+goals())
+    +chart(packs()?'Zigaretten':'Tabak in Gramm',[['14','14 T'],['30','30 T'],['w','12 W']])+patterns()+calendar(R)
+    +(R?`<section><details id="d-less"><summary>Was nach dem Aufhören passiert</summary>${steps(MS.rauchen,-1)}</details></section>`:'')}
+  return o+(R?`<section><h2>Gut zu wissen</h2>${fact('','Schrittweise geht genauso gut','In 22 Studien mit 9.219 Personen hörten gleich viele auf, egal ob sie vorher reduzierten oder sofort stoppten.','coch')}${fact('','Das Ziel bleibt null','Schon eine Zigarette am Tag bringt etwa ein Drittel bis die Hälfte des zusätzlichen Herzrisikos von 20 am Tag. Das Reduzieren ist also der Weg, nicht das Ende.','one')}</section>`:'')+`<section><h2>Dein Risiko über die Jahre</h2><div class="risk" id="risk"></div><p class="sm mut" style="margin-top:10px">Die Punkte sind Angaben der ${src('who')}. Die gepunkteten Linien verbinden sie nur und sind keine Messwerte.</p></section>
+  ${packs()?'':`<section class="warn"><h2>Loser Tabak ist nicht harmloser</h2><p>Auch Tabak ohne Zusätze verbrennt. Selbst gedrehte Zigaretten gelten als mindestens so schädlich wie fertige. <span class="src">${src('ryo')}</span></p></section>`}${sources(['who','nhs','crav','coch','one',...(packs()?[]:['ryo','rollg'])])}</main>`},
+alkohol(){const c=cfg(tab),q=clock(tab),R=less()?reduce(tab):null;
+  let o=hero('Alkohol',q?.ms,R?`<p class="sub">Diese Woche</p><p class="big">${nf(R.week(R.w))}<small>g</small></p><p class="sub" id="ls"></p><p class="sub">${R.down==null?'Dein Schnitt folgt ab morgen':R.down>=.005?nf(R.down*100)+'\u00a0% weniger als früher':R.down<=-.005?nf(-R.down*100)+'\u00a0% mehr als früher':'So viel wie früher'}</p>`:c?clockHtml():setup('Ruhig wie der See','Halte fest, was du trinkst, und sieh, was ohne Alkohol besser wird.'))+'<main>';
+  if(!c)o+='<section><button type="button" class="cta" data-open="settings">Einrichten</button></section>'+goals();
+  else{const ex=c.n/7*q.days,b=DR[c.drink],kc=Math.max(0,ex*b[3]-q.l.reduce((a,e)=>a+DR[e.d][3],0)),bd=byDay(tab)[key(Date.now())]||[];
+    o+=`<section><div class="hd"><h2>Etwas getrunken?</h2><button type="button" class="lnk" data-day="${day(Date.now())}">${bd.length?'Heute: '+nf(bd.reduce((a,e)=>a+val(e),0),1)+' g':'Nachtragen'}</button></div><div class="picks">${Object.entries(DR).map(([id,d])=>`<button type="button" data-drink="${id}"><svg class="i" viewBox="0 0 56 48" style="stroke-width:2.600"><path d="${d[4]}"/></svg>${d[0]}<small>${d[1]?d[1]+', ':''}${nf(d[2],0)} g</small></button>`).join('')}</div></section>`
+    +(R?alcGoal(R):chCard(c))+kpi([[eur(saved(tab)),'gespart'],[nf(kc),'kcal vermieden'],[short(q.best),'längste Pause']])+(R?'':goals())
+    +chart('Alkohol in Gramm',[['30','30 T'],['w','12 W']])+calendar(R)
+    +(R?`<section><details id="d-lessa"><summary>Was ohne Alkohol passiert</summary>${steps(MS.alkohol,-1)}</details></section>`:'')}
+  return o+`<section><h2>Gut zu wissen</h2>${fact('−5,5 mmHg','Weniger trinken senkt den Blutdruck','So stark sank der obere Wert bei Menschen mit sechs oder mehr Getränken am Tag, die ihre Menge etwa halbierten.','bp')}${fact('','Es gibt keine sichere Menge','Alkohol ist als krebserregend eingestuft, eine Schwelle ohne Risiko ist nicht bekannt.','whoa')}</section>
+  <section class="warn"><b>Bei täglichem, starkem Konsum</b><p>Nicht allein abrupt aufhören. Ein Entzug kann gefährlich werden und gehört in ärztliche Begleitung.</p></section>${sources(['sleep','brain','liver','month','dry','iarc','iarc2','bp','whoa'])}</main>`},
+liegestuetze(){const l=list(tab),td=day(Date.now()),mo=day(td,-((new Date().getDay()+6)%7)),bd=byDay(tab),t=(bd[key(td)]||[]),sum=t.reduce((a,e)=>a+e.n,0),wk=l.filter(e=>e.t>=mo),best=Math.max(0,...l.map(e=>e.n)),wd=new Set(wk.map(e=>key(e.t))).size;
+  const last=$('#cn')?.value||(l.length?l[l.length-1].n:12);
+  return hero('Liegestütze',0,`<p class="sub">Heute</p><p class="big">${nf(sum)}</p><p class="sub">${t.length?pl(t.length,'Satz','Sätze'):'Noch kein Satz'}</p>`)+`<main><section>${restHtml()}<div class="hd"><h2>Satz eintragen</h2><button type="button" class="lnk" data-day="${td}">${t.length?'Heute ansehen':'Nachtragen'}</button></div><div class="picks adds">${[5,10,15,20].map(n=>`<button type="button" data-push="${n}">+${n}</button>`).join('')}</div>
+  <div class="free"><button type="button" data-st="-1" aria-label="Eins weniger">−</button><input id="cn" type="number" inputmode="numeric" min="1" max="2000" value="${last}" aria-label="Anzahl"><button type="button" data-st="1" aria-label="Eins mehr">+</button></div><button type="button" class="cta" data-push="cn">Eintragen</button>
+  <div class="hd" style="margin:14px 0 0"><span class="sm" style="font-weight:600">Pause danach</span><div class="seg" role="group" aria-label="Pausenlänge">${[[0,'Aus'],[60,'1:00'],[90,'1:30'],[120,'2:00'],[180,'3:00']].map(([n,l])=>`<button type="button" data-len="${n}" aria-pressed="${pref.len===n}" style="padding:0 9px">${l}</button>`).join('')}</div></div>${pref.len?`<button type="button" class="lnk sm" data-do="snd" style="padding:0">Signalton: ${pref.snd?'an':'aus'}</button>`:''}</section>`
+  +kpi([[nf(wk.reduce((a,e)=>a+e.n,0)),'diese Woche'],[nf(l.filter(e=>e.t>=day(td,-30)).reduce((a,e,i,x)=>a+e.n/x.length,0)),'Schnitt pro Satz'],[nf(l.reduce((a,e)=>a+e.n,0)),'insgesamt']])
+  +chart('Wiederholungen',[['7','7 T'],['30','30 T'],['w','12 W']])+progress(l)+`<section><h2>Was es deinem Körper bringt</h2>
+  ${fact('10 bis 20 %','Geringeres Sterberisiko','Wer 30 bis 60 Minuten pro Woche die Muskeln kräftigt, hat in Beobachtungsstudien auch seltener Herzkrankheiten, Krebs und Diabetes. Du warst diese Woche an '+pl(wd,'Tag','Tagen')+' aktiv.','momma')}
+  ${fact('−4,6 mmHg','Niedrigerer Blutdruck','Um so viel sinkt im Schnitt der obere Wert durch dynamisches Krafttraining, der untere um 3 mmHg.','edw')}
+  ${fact('8 Wochen','Mehr Brust und Trizeps','Zwei Einheiten pro Woche mit je drei Sätzen bis zur Erschöpfung ließen die Muskeln ähnlich wachsen wie leichtes Bankdrücken. Kleine Studie mit 18 Männern.','kik')}
+  ${fact('96 %','Weniger Herzereignisse','Feuerwehrmänner, die mehr als 40 Liegestütze am Stück schafften, hatten in zehn Jahren viel seltener Herzereignisse als jene mit weniger als 10. Das zeigt Fitness an und beweist keine Ursache.','yang')}
+  <div class="scale" role="img" aria-label="Dein bester Satz: ${best}">${best?`<u style="left:${Math.min(92,Math.max(9,best/50*100))}%">Dein bester: ${best}</u>`:''}<em style="left:0">unter 10</em><em style="right:0">über 40</em></div></section>`
+  +calendar()+sources(['momma','edw','kik','yang'])+'</main>'}};
+let ro;
+const refresh=()=>{if(!onb)render()}; /* nie in ein halb ausgefülltes Formular hinein */
+function render(){
+  const N=$('nav');N.hidden=!!onb;
+  if(onb){document.body.dataset.tab='heute';$('#app').innerHTML=onboarding();return}
+  if(tab!=='heute'&&!mods().includes(tab))tab='heute';
+  const open=$$('#app details[open]').map(d=>d.id),foc=document.activeElement?.id;document.body.dataset.tab=tab;
+  $('#app').innerHTML=PAGES[tab]();open.forEach(i=>{const d=document.getElementById(i);if(d)d.open=true});if(foc==='cn')$('#cn')?.focus();
+  $$('nav a').forEach(a=>{a.hidden=a.hash!=='#heute'&&!mods().includes(a.hash.slice(1))});$$('nav a').forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  nextFill();tick();drawBars();drawRisk();lineChart();
+  ro?.disconnect();ro=new ResizeObserver(()=>{drawBars();drawRisk();lineChart()});ro.observe($('#app main'))}
+
+/* ---------- Fenster ---------- */
+const dlg=$('#dlg');let sheet=null;
+const breathe=()=>{const s=(Date.now()-sheet.arg.s)/1e3,p=s%15,r=Math.max(0,180-Math.floor(s));$('#br').textContent=p<4?'Einatmen':p<9?'Halten':'Ausatmen';$('#cd').textContent=r?Math.floor(r/60)+':'+p2(r%60):'Geschafft!'};
+const show=(id,arg)=>{if(id==='crave')arg??={s:Date.now()};sheet={id,arg};const to=$('#toast');document.body.append(to);dlg.innerHTML='<form class="sh fm" method="dialog" novalidate>'+SHEETS[id](arg)+'</form>';if(!dlg.open)dlg.showModal();dlg.append(to);if(id==='crave')breathe();dlg.scrollTop=0};
+const head=t=>`<div class="hd"><h2>${t}</h2><button type="button" class="ico" data-close aria-label="Schließen"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
+const fld=(id,l,v,a='type="number" inputmode="decimal" step="any" min="0"')=>`<div><label for="${id}">${l}</label><input id="${id}" ${a} value="${v}"></div>`;
+const opts=s=>Object.entries(DR).map(([id,d])=>`<option value="${id}" ${id===s?'selected':''}>${d[0]} ${d[1]}</option>`).join('');
+const dtA=()=>`type="datetime-local" max="${loc(Date.now())}"`,sel=(id,l,v,o)=>`<div><label for="${id}">${l}</label><select id="${id}">${o.map(([x,n])=>`<option value="${x}" ${String(x)===String(v)?'selected':''}>${n}</option>`).join('')}</select></div>`;
+const STEP=[5,10,15,20].map(n=>[n,n+' %']);
+const period=c=>`<div class="two">${fld('ff1','Von (optional)',c.from?key(c.from):'','type="date"')}${fld('ff2','Bis (optional)',c.until?key(c.until):'','type="date"')}</div><div class="chips"><button type="button" data-per="dry">Dry January</button><button type="button" data-per="30">30 Tage ab heute</button><button type="button" data-per="0">Ohne Enddatum</button></div>`;
+const FIELDS={
+rauchen(c){const p=c.unit==='st',q=c.mode==='quit';return sel('fu','Was rauchst du?',c.unit||'g',[['g','Losen Tabak zum Drehen'],['st','Fertige Zigaretten aus der Packung']])+sel('fm','Dein Weg',c.mode||'less',[['less','Erst reduzieren, dann aufhören'],['quit','Ganz aufhören']])
+  +`<div class="two" id="lessf" ${q?'hidden':''}>${sel('fw','Weniger pro Woche',c.step??10,STEP)}${fld('fq','Rauchstopp am (optional)',c.stop?key(c.stop):'','type="date"')}</div>`
+  +fld('fs','Letzte Zigarette vor dem Start',loc(c.start||Date.now()),dtA())+`<p class="sm mut" style="margin-top:6px">Ab hier zählen Uhr und Ersparnis.</p>
+  <div id="ust" ${p?'':'hidden'}><div class="two">${fld('sp','Zigaretten pro Packung',p?c.pouch:20)}${fld('se','Preis pro Packung (€)',p?c.price:6.5)}</div>${fld('sd','Zigaretten pro Tag bisher',p?+(c.pouch/c.lasts).toFixed(1):15)}</div>
+  <div id="ug" ${p?'hidden':''}><div class="two">${fld('fp','Beutelgröße (g)',p?30:c.pouch??30)}${fld('fe','Preis pro Beutel (€)',p?8.7:c.price??8.7)}${fld('fl','Ein Beutel reichte bisher (Tage)',p?3:+(c.lasts??3).toFixed(1))}${fld('fx','Papers und Filter pro Beutel (€)',c.extra??0)}</div>
+  <p style="margin-top:20px;font-weight:700">Tabak pro Zigarette (g)</p><div class="tri">${SIZES.map((s,i)=>fld('fz'+i,s,(c.sizes||[.5,.75,1])[i])).join('')}</div><p class="sm mut" style="margin-top:6px">0,75 g ist der Median bei Selbstgedrehten in Europa (${src('rollg')}).</p></div>`},
+alkohol(c){const q=c.mode==='quit';return sel('fm','Dein Weg',c.mode||'less',[['less','Weniger trinken'],['quit','Ganz verzichten, auch auf Zeit']])
+  +`<div id="lessf" ${q?'hidden':''}>${sel('fw','Weniger pro Woche',c.step??10,STEP)}</div><div id="quitf" ${q?'':'hidden'}>${period(c)}</div>`
+  +fld('fs','Letztes Getränk vor dem Start',loc(c.start||Date.now()),dtA())+`<p class="sm mut" style="margin-top:6px">Ab hier zählen Uhr und Ersparnis.</p><div class="two">${fld('fn','Getränke pro Woche bisher',c.n??10)}${sel('fd','Meistens',c.drink||'bier',Object.entries(DR).map(([id,d])=>[id,d[0]+' '+d[1]]))}${fld('fe','Preis pro Getränk (€)',c.price??4)}${fld('fg','Tagesgrenze (g), 0 = keine',c.limit??0)}</div><p class="sm mut" style="margin-top:14px">Trinkst du täglich viel? Dann hör nicht allein abrupt auf, sondern sprich vorher mit einer Ärztin oder einem Arzt.</p>`}};
+const dval=i=>$('#'+i)?.value?+new Date($('#'+i).value+'T00:00'):0;
+function perVals(){let a=dval('ff1'),b=dval('ff2');if(b&&!a)a=day(Date.now());if(a&&!b)a=0;if(a>b)[a,b]=[b,a];return{from:a,until:b}}
+function readCfg(k){const v=i=>$('#'+i).value,now=Date.now(),b={u:now,start:Math.min(now,+new Date(v('fs'))||now),mode:v('fm'),step:v('fw')};
+  if(k==='rauchen'){const p=v('fu')==='st',sp=num(v('sp'),1,1000,20);Object.assign(b,{unit:v('fu'),extra:p?0:v('fx'),stop:dval('fq'),sizes:[0,1,2].map(i=>v('fz'+i)),pouch:p?sp:v('fp'),price:v(p?'se':'fe'),lasts:p?sp/num(v('sd'),.1,200,15):v('fl')})}
+  else Object.assign(b,{n:v('fn'),drink:v('fd'),price:v('fe'),limit:v('fg'),...(b.mode==='quit'?perVals():{from:0,until:0})});
+  S.c[k]=cleanC(k,b)}
+const SHEETS={
+why(){return head('Deine Gründe')+whyFields()+'<button class="cta" data-save="why">Speichern</button>'},
+save(){return head('Dein Sparziel')+'<p>Was du beim Rauchen und beim Alkohol sparst, zählt auf diesen Wunsch.</p>'+saveFields()+'<button class="cta" data-save="save">Speichern</button>'+(cfg('app')?.goal?'<button type="button" class="sec" data-do="nogoal">Sparziel entfernen</button>':'')},
+settings(){const c=cfg(tab)||{};let o='';
+  if(FIELDS[tab])o=head(cfg(tab)?MODS.find(m=>m[0]===tab)[1]+' einstellen':MODS.find(m=>m[0]===tab)[1]+' einrichten')+(review&&tab==='rauchen'?'<p>Deine alten Einträge sind übernommen. Prüfe bitte die Werte.</p>':'')+FIELDS[tab](c)+'<button class="cta" data-save="cfg">Speichern</button>';
+  else if(tab==='liegestuetze')o=head('Einstellungen')+'<p>Für Liegestütze gibt es nichts einzustellen, jeder Satz zählt.</p>';
+  else o=head('Einstellungen')+`<p style="font-weight:600">Diese Bereiche nutzt du</p><div class="chips">${MODS.map(([m,n])=>`<button type="button" data-mod="${m}" aria-pressed="${mods().includes(m)}">${n}</button>`).join('')}</div><p class="sm mut" style="margin-top:8px">Ausgeblendete Bereiche behalten ihre Einträge.</p><button type="button" class="sec" data-open="why">Gründe bearbeiten</button><button type="button" class="sec" data-open="save">Sparziel bearbeiten</button>`;
+  return o+`<h2 style="margin-top:32px">Daten</h2><p class="sm mut">${stored?'':'Dieser Browser speichert nichts dauerhaft. '}${sync||(live?'Mit deinem Claude-Konto abgeglichen.':'Gespeichert nur auf diesem Gerät.')}</p><button type="button" class="sec" data-do="export">Sicherung speichern</button><button type="button" class="sec" data-do="copy">Sicherung als Text kopieren</button><button type="button" class="sec" data-do="import">Sicherung oder alte Daten laden</button>${tab==='heute'?'':'<button type="button" class="sec" data-do="wipe" style="color:var(--bad)">Alle Einträge dieser Seite löschen</button>'}<input type="file" id="ff" accept=".json,application/json,text/plain" hidden>`},
+stop(){return tab==='alkohol'?head('Ganz verzichten')+'<p>Ab jetzt zählt die Uhr seit deinem letzten Getränk. Du kannst auch einen Zeitraum wählen. Alle Einträge bleiben erhalten.</p>'+period({})+'<p class="sm mut" style="margin-top:14px">Trinkst du täglich viel? Dann hör nicht allein abrupt auf, sondern sprich vorher mit einer Ärztin oder einem Arzt.</p><button class="cta" data-save="stop">Ich verzichte</button><button type="button" class="sec" data-close>Noch nicht</button>':head('Ganz aufhören')+'<p>Ab jetzt zählt die Uhr seit deiner letzten Zigarette, und du siehst dein nächstes Gesundheitsziel. Alle Einträge bleiben erhalten. In den Einstellungen kannst du jederzeit zurück zum Reduzieren.</p><button class="cta" data-save="stop">Ich höre jetzt auf</button><button type="button" class="sec" data-close>Noch nicht</button>'},
+crave(a){return head('Das geht vorbei')+`<p>Verlangen dauert meist nur wenige Minuten. <span class="src">${src('crav')}</span></p>${reason()?`<p style="margin-top:8px">Dein Grund: <b>${esc(reason())}</b></p>`:''}<div class="lungs"><i style="animation-delay:-${(Date.now()-a.s)/1e3}s"></i><i style="animation-delay:-${(Date.now()-a.s)/1e3}s"></i><p><b id="br"></b><span id="cd"></span></p></div><p style="font-weight:600">Was hat es ausgelöst?</p>${chips(a.w,'cw')}<button class="cta" data-save="won">Geschafft</button><button type="button" class="sec" data-do="smoked">Doch geraucht</button>`},
+day(t){const l=[...(byDay(tab)[key(t)]||[]),...(tab==='rauchen'?byDay('verlangen')[key(t)]||[]:[])].sort((a,b)=>a.t-b.t),now=Date.now(),d=key(t)===key(now)?now:day(t)+20*H;
+  const what=tab==='rauchen'&&packs()?'<input type="hidden" id="aw" value="0.75">':tab==='rauchen'?`<div><label for="aw">Größe</label><select id="aw">${SIZES.map((s,i)=>`<option value="${(cfg(tab)?.sizes||[.5,.75,1])[i]}" ${i===1?'selected':''}>${s}</option>`).join('')}</select></div>`:tab==='alkohol'?`<div><label for="aw">Getränk</label><select id="aw">${opts('bier')}</select></div>`:fld('aw','Wiederholungen',10,'type="number" inputmode="numeric" min="1"');
+  return head(dstr(t))+(l.length?`<ul class="log">${l.map(e=>`<li><span>${time(e.t)}</span><b>${desc(e)}</b>${tab==='rauchen'?`<select data-w="${e.id}" aria-label="Auslöser"><option value="">Auslöser</option>${Object.entries(TR).map(([k,n])=>`<option value="${k}" ${e.w===k?'selected':''}>${n}</option>`).join('')}</select>`:''}<button type="button" data-del="${e.id}">Löschen</button></li>`).join('')}</ul>`:'<p class="mut">Kein Eintrag an diesem Tag.</p>')+`<div class="two">${what}${fld('at','Uhrzeit',time(d),'type="time"')}</div><button class="cta" data-save="entry">Eintragen</button>`},
+paste(){return head('Daten laden')+'<label for="px">Inhalt hier einfügen</label><textarea id="px" rows="6"></textarea><button class="cta" data-save="paste">Laden</button><button type="button" class="sec" data-do="file">Stattdessen Datei wählen</button><input type="file" id="ff" accept=".json,application/json,text/plain" hidden>'}};
+let th;
+function toast(m,undo){const e=$('#toast'),b=$('button',e);$('span',e).textContent=m;b.hidden=!undo;b.onclick=()=>{undo();e.classList.remove('on')};e.classList.add('on');(dlg.open?dlg:document.body).append(e);clearTimeout(th);th=setTimeout(()=>e.classList.remove('on'),undo?6000:3000)}
+dlg.addEventListener('close',()=>{document.body.append($('#toast'));sheet=null;dlg.innerHTML=''});
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+function why(id,w){const{w:_,...o}=S.e[id];S.e[id]={...o,...(w?{w}:{}),u:Date.now()};changed()}
+function add(o,m){const id=put(o);toast(m,()=>del(id));return id}
+function importText(s){let d;try{d=JSON.parse(s)}catch{return toast('Das sind keine gültigen Daten')}
+  if(!d||typeof d!=='object')return toast('Das sind keine gültigen Daten');
+  let o=d;if(!d.e){const m={};
+    if(d.settings||d.last!==undefined){m['tracker.rauchen.settings']=d.settings;m['tracker.rauchen.days']=d.days;m['tracker.rauchen.last']=d.last}
+    else if(d.days)m['tracker.alkohol.v1']=d;else if(d.log)m['tracker.liegestuetze.log']=d.log;else return toast('Daten nicht erkannt');
+    try{o=legacy(k=>m[k])}catch{return toast('Daten nicht erkannt')}}
+  const now=Date.now();for(const x of[...Object.values(o.e||{}),...Object.values(o.c||{})])if(x)x.u=Math.max(+x.u||1,d.e?0:2);
+  for(const id in o.e||{})if(S.e[id]?.x&&o.e[id]&&!o.e[id].x)o.e[id].u=now;
+  for(const k in o.c||{})if((!cfg(k)||(d.e&&o.c[k]&&!o.c[k].x))&&o.c[k])o.c[k].u=now;
+  const ok=merge(o.e,o.c);if(ok){if(onb&&!needOnb())onb=null;changed()}dlg.close();toast(ok?'Daten geladen':'Keine neuen Einträge gefunden')}
+async function exportData(){const text=JSON.stringify(S),name='klar-'+key(Date.now())+'.json';
+  try{const dl=self.claude?.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data:text});lsSet('tracker.app.bak',Date.now());return toast('Sicherung gespeichert')}
+    if(self.claude?.use)throw 0;
+    const done=()=>{lsSet('tracker.app.bak',Date.now());render();toast('Sicherung gespeichert')};
+    /* Am Handy über das Teilen-Menü in „Dateien“ sichern, sonst herunterladen */
+    if(matchMedia('(pointer:coarse)').matches)for(const[n,type]of[[name,'application/json'],[name.replace('.json','.txt'),'text/plain']]){const files=[new File([text],n,{type})];
+      if(navigator.canShare?.({files})){try{await navigator.share({files});return done()}catch(e){if(e.name==='AbortError')return;break}}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);done()}
+  catch{copyData()}}
+async function copyData(){try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Sicherung in die Zwischenablage kopiert')}catch{toast('Kopieren hat nicht geklappt')}}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,[data-day]');if(!b||b.closest('#toast'))return;const d=b.dataset;
+  if(d.mod){const m=mods(),n=m.includes(d.mod)?m.filter(x=>x!==d.mod):[...m,d.mod];if(!n.length)return toast('Mindestens ein Bereich muss bleiben');setApp({mods:n,...(onb?{done:0}:{})});cache();render();if(!onb){push();show('settings')}}
+  else if(d.addwhy){const t=$('#wy'),l=t.value.split('\n').map(x=>x.trim()).filter(Boolean);if(!l.includes(d.addwhy))t.value=[...l,d.addwhy].slice(0,6).join('\n')}
+  else if(d.per){const now=new Date(),y=now.getFullYear()+(now.getMonth()?1:0),a=$('#ff1'),z=$('#ff2');if(d.per==='0')a.value=z.value='';else if(d.per==='dry'){a.value=y+'-01-01';z.value=y+'-01-31'}else{a.value=key(now);z.value=key(day(+now,29))}}
+  else if(d.do==='obback'){onb.step=Math.max(0,Math.min(onb.step,obSteps().length-1)-1);render();scrollTo(0,0)}
+  else if(d.do==='seen'){seen=reached().map(x=>x.id);lsSet('tracker.app.seen',seen);render()}
+  else if(d.do==='later'){lsSet('tracker.app.bak',Date.now()-11*D);render()}
+  else if(d.do==='nogoal'){setApp({goal:null});dlg.close();changed()}
+  else if(d.do==='chgo'||d.do==='chless'){S.c.alkohol={...S.c.alkohol,from:0,until:0,mode:d.do==='chgo'?'quit':'less',u:Date.now()};changed();scrollTo(0,0)}
+  else if(d.open)show(d.open);
+  else if('close'in d)dlg.close();
+  else if(d.smoke){fresh={t:Date.now()};fresh.id=add({k:'rauchen',t:Date.now(),g:+d.smoke},isLess()?'Eingetragen':'Eingetragen. Die Uhr läuft wieder ab jetzt.');render()}
+  else if(d.why)why(fresh.id,S.e[fresh.id].w===d.why?'':d.why);
+  else if(d.cw){sheet.arg.w=sheet.arg.w===d.cw?undefined:d.cw;$$('[data-cw]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.cw===sheet.arg.w))}
+  else if(d.do==='smoked'){dlg.close();scrollTo(0,0);toast('Kein Drama. Trag sie einfach ein.')}
+  else if(d.drink)add({k:'alkohol',t:Date.now(),d:d.drink},DR[d.drink][0]+' eingetragen');
+  else if(d.push){const n=Math.round(num(d.push==='cn'?$('#cn').value:d.push,0,2000,0));if(!n)return toast('Bitte eine Anzahl eingeben');const pb=Math.max(0,...list('liegestuetze').map(x=>x.n)),on=tab==='liegestuetze'&&pref.len>0;if(on)startRest();const id=put({k:'liegestuetze',t:Date.now(),n});toast(pb&&n>pb?'Neue Bestleistung: '+n+' in einem Satz':n+' Liegestütze eingetragen',()=>{if(on)rest=null;del(id)});if(on)scrollTo({top:0,behavior:'smooth'});$('#man')?.classList.add('go')}
+  else if(d.st){const i=$('#cn');i.value=Math.max(1,Math.min(2000,(+i.value||0)+ +d.st))}
+  else if(d.len){pref.len=+d.len;savePref();if(!pref.len)rest=null;render()}
+  else if(d.span){span=d.span;render()}
+  else if(d.do==='snd'){pref.snd=!pref.snd;savePref();render()}
+  else if(d.do==='plus'){const l=Math.max(0,rest.end-Date.now())+3e4;rest={end:Date.now()+l,len:Math.max(rest.len,l/1e3)};restTick()}
+  else if(d.do==='endrest'){rest=null;render()}
+  else if(d.r){range[tab]=d.r;$$('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawBars()}
+  else if(d.mon){mon[tab]=Math.min(0,(mon[tab]||0)+ +d.mon);render()}
+  else if(d.day){if(+d.day<=Date.now()&&(cfg(tab)||tab==='liegestuetze'))show('day',+d.day)}
+  else if(d.del){const a=sheet.arg;del(d.del);show('day',a);toast('Gelöscht',()=>{undel(d.del);if(dlg.open)show('day',a)})}
+  else if(d.do==='export')exportData();else if(d.do==='copy')copyData();else if(d.do==='import')show('paste');else if(d.do==='file')$('#ff').click();
+  else if(d.do==='wipe'){if(!d.sure){d.sure=1;b.textContent='Wirklich löschen? Nochmal tippen';return}const u=Date.now();for(const id in S.e)if(S.e[id].k===tab||tab==='rauchen'&&S.e[id].k==='verlangen')S.e[id]={...S.e[id],x:1,u};if(S.c[tab])S.c[tab]={u,x:1};dlg.close();changed();toast('Gelöscht')}});
+dlg.addEventListener('change',e=>{if(e.target.dataset.w)why(e.target.dataset.w,e.target.value);if(e.target.id==='ff'&&e.target.files[0])e.target.files[0].text().then(importText)});
+document.addEventListener('change',e=>{const v=e.target.value;if(e.target.id==='fm'){$('#lessf').hidden=v==='quit';if($('#quitf'))$('#quitf').hidden=v!=='quit'}if(e.target.id==='fu'){$('#ust').hidden=v!=='st';$('#ug').hidden=v==='st'}});
+document.addEventListener('submit',e=>{e.preventDefault();const s=e.submitter?.dataset.save||$('[data-save]',e.target)?.dataset.save,v=i=>$('#'+i).value,now=Date.now();
+  if(s==='paste')return importText(v('px'));
+  if(s==='won'){const w=sheet.arg.w;dlg.close();return add({k:'verlangen',t:now,...(w?{w}:{})},'Stark! Du hast widerstanden.')}
+  if(s==='ob'){const k=obSteps()[Math.min(onb.step,obSteps().length-1)];if(k==='warum'){setApp({why:readWhy(),goal:readGoal(),done:1});onb=null;tab='heute';navigator.storage?.persist?.().catch(()=>{})}else{if(k==='wahl')setApp({done:0});else readCfg(k);onb.step++}changed();scrollTo(0,0);return}
+  if(s==='why'){setApp({why:readWhy()});dlg.close();changed();return toast('Gespeichert')}
+  if(s==='save'){setApp({goal:readGoal()});dlg.close();changed();return toast('Gespeichert')}
+  if(s==='stop'){S.c[tab]={...S.c[tab],mode:'quit',...(tab==='alkohol'?perVals():{}),u:now};dlg.close();changed();scrollTo(0,0);return toast('Du schaffst das')}
+  if(s==='cfg'){readCfg(tab);review=false;dlg.close();changed();scrollTo(0,0);toast('Gespeichert')}
+  if(s==='entry'){const[h,m]=v('at').split(':').map(Number),b=new Date(day(sheet.arg));b.setHours(h||0,m||0);const w=v('aw');let t=Math.min(now,+b);
+    const n=Math.round(num(w,0,2000,0));if(tab==='liegestuetze'&&!n)return toast('Bitte eine Anzahl eingeben');
+    if(cfg(tab)&&t<cfg(tab).start&&tab!=='liegestuetze')toast('Liegt vor deinem Start, zählt nicht zur Ersparnis');
+    const a=sheet.arg;put({k:tab,t,...(tab==='rauchen'?{g:+w}:tab==='alkohol'?{d:w}:{n})});show('day',a)}});
+function route(){const h=location.hash.slice(1);if(onb)return;if(TABS.includes(h)&&h!==tab){tab=h;render();scrollTo(0,0)}}
+addEventListener('hashchange',route);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+setInterval(tick,1000);let td=key(Date.now());setInterval(()=>{if(td!==key(Date.now())){td=key(Date.now());refresh()}},3e4);
+
+function start(d){
+  load();const h=location.hash.slice(1);if(TABS.includes(h))tab=h;else if(TABS.includes(d?.tab))tab=d.tab;
+  if(review){tab='rauchen'}if(needOnb())onb=d?.onb||{step:0};render();if(onb)for(const[i,x]of d?.v||[]){const f=document.getElementById(i);if(f)f.value=x}if(review)show('settings');
+  if(d?.sheet&&SHEETS[d.sheet.id]){show(d.sheet.id,d.sheet.arg);for(const[i,x]of d.v||[]){const f=document.getElementById(i);if(f)f.value=x}}
+  connect().catch(()=>{})}
+const hot=self.claude?.hot;
+hot?.snapshot?.(()=>({tab,sheet,onb,v:$$('dialog input:not([type=file]),dialog select,dialog textarea,#ob input,#ob select,#ob textarea').map(f=>[f.id,f.value])}));
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script>
+<script>
+/* Offline-Speicher und Aktualisierung: eine neue Fassung lädt im Hintergrund und erscheint beim nächsten Öffnen */
+if('serviceWorker'in navigator){const sw=navigator.serviceWorker;let neu=false,had=!!sw.controller;
+  sw.register('sw.js').catch(()=>{});
+  sw.addEventListener('controllerchange',()=>{if(had)neu=true;had=true});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;
+    if(neu&&!document.querySelector('dialog[open],#ob,#rt'))return location.reload();
+    sw.getRegistration().then(r=>r?.update()).catch(()=>{})})}
+</script>
+</body>
+</html>
