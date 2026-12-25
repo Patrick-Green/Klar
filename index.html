@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oxfcXTVd9fArFOvrGkz76Fkc+YEsL7EzmjuXLiPZFEo=' 'sha256-hkwWiQDPmzXqQ9cNpJAk8yhX+SYGebtyrHLcrj1VJI0='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-M8qcqaFCFrEMr2cDhdHyrMiEL+ZdE6NKgBaf4WDNFlk=' 'sha256-hkwWiQDPmzXqQ9cNpJAk8yhX+SYGebtyrHLcrj1VJI0='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Klar</title>
 <meta name="robots" content="noindex">
@@ -277,6 +277,214 @@ nav a{font-size:11px}
 </div></nav>
 <dialog id="dlg" aria-label="Eingabe"></dialog>
 <div id="toast" role="status"><span></span><button type="button">Rückgängig</button></div>
+<template id="widgetScript">// Klar 1.3 · Scriptable · mittleres Widget · iOS 17+
+// Ohne Parameter: Demo. Mit Parameter „aktiv“: eigene Einträge.
+// Keine Netzaufrufe, keine Zwischenablage, kein Klar-Passwort.
+const prefix = "de.klar.widget.v1.";
+const pad = n =&gt; String(n).padStart(2, "0");
+function dateKey(d) {
+  return [d.getFullYear(), pad(d.getMonth()+1), pad(d.getDate())].join("-");
+}
+const now = new Date();
+const today = dateKey(now);
+const hhmm = d =&gt; pad(d.getHours()) + ":" + pad(d.getMinutes());
+const drinks = {bier:["0,5 l Bier",20], wein:["0,2 l Wein",19], spritz:["Spritzer",12]};
+const read = k =&gt; Keychain.contains(prefix+k) ? Keychain.get(prefix+k) : null;
+function write(k, value, previous) {
+  if (read(k) !== previous) throw Error("Inzwischen geändert. Bitte nochmals prüfen.");
+  const raw = JSON.stringify(value);
+  Keychain.set(prefix+k, raw);
+  if (read(k) !== raw) throw Error("Speichern fehlgeschlagen.");
+}
+const settings = read("prefs");
+const prefs = settings ? JSON.parse(settings) : {drink:"bier", reps:10, goal:100};
+function load(date, demo) {
+  const k = demo ? "demo" : "day."+date;
+  const raw = read(k);
+  let state = raw &amp;&amp; JSON.parse(raw);
+  if (!state || (demo &amp;&amp; state.date !== date))
+    state = {date, events:[], fixed:0, anchor:0, base:demo?[3,0,60]:[0,0,0]};
+  if (state.date !== date || !Array.isArray(state.events)) throw Error("Tagesdaten prüfen.");
+  return {state, save:()=&gt;write(k,state,raw)};
+}
+function totals(s) {
+  const a = s.base.slice();
+  for (const [,code] of s.events.slice(s.anchor)) {
+    if (code === "s") a[0]++;
+    else if (code[0] === "p") a[2] += Number(code.slice(1));
+    else a[1] += drinks[code][1];
+  }
+  return a;
+}
+function textIn(stack, value, size, color, bold=false) {
+  const t = stack.addText(String(value));
+  t.font = bold ? Font.boldSystemFont(size) : Font.mediumSystemFont(size);
+  t.textColor = color;
+  t.lineLimit = 1;
+  t.minimumScaleFactor = 0.68;
+  return t;
+}
+function control(stack, label, id, color, bg, size) {
+  const box = stack.addStack();
+  box.backgroundColor = bg;
+  box.cornerRadius = 18;
+  if (typeof box.setAction === "function") {
+    box.setPadding(size===13?10:5,5,size===13?10:5,5);
+    box.addSpacer();
+    textIn(box,label,size,color,true);
+    box.addSpacer();
+    box.setAction(label,{id});
+  } else if (typeof box.addButton === "function") box.addButton(label,{id});
+  else textIn(box,"Update nötig",10,color);
+}
+function draw(demo,action) {
+  const w = new ListWidget();
+  w.setPadding(11,13,12,13);
+  const tone = (a,b) =&gt; Color.dynamic(new Color(a),new Color(b));
+  w.backgroundColor = tone("#ffffff","#161c1a");
+  const ink = tone("#16201d","#f0f5f2"), muted = tone("#576862","#bfd0c8");
+  if (config.runsInWidget &amp;&amp; config.widgetFamily !== "medium") {
+    textIn(w,"Klar",17,ink,true);
+    textIn(w,"Bitte das mittlere Widget wählen.",12,muted);
+    return w;
+  }
+  if (parseInt(Device.systemVersion()) &lt; 17) {
+    textIn(w,"Klar braucht iOS 17 oder neuer.",14,ink);
+    return w;
+  }
+  const {state:s,save} = load(today,demo);
+  const mode = demo ? "test." : "live.";
+  const codes = ["s",prefs.drink,"p"+prefs.reps];
+  const last = s.events[s.events.length-1];
+  let status = "";
+  if (action &amp;&amp; action.startsWith(mode)) {
+    const code = action.slice(mode.length);
+    if (codes.includes(code)) {
+      if (s.events.length &gt;= 90) status = "Tageslimit erreicht";
+      else {
+        s.events.push([now.getTime(),code,UUID.string().slice(0,8).toLowerCase()]);
+        save();
+      }
+    } else if (last &amp;&amp; code === "undo."+last[2] &amp;&amp; s.events.length &gt; s.fixed) {
+      s.events.pop();
+      save();
+    } else status = "Bitte erneut tippen";
+  }
+  const head = w.addStack();
+  head.centerAlignContent();
+  textIn(head,"Klar",16,ink,true);
+  head.addSpacer(8);
+  const day = pad(now.getDate())+"."+pad(now.getMonth()+1)+".";
+  textIn(head,status || (demo?"Demo":s.sync?"Stand "+s.sync:"Nur Widget")+" · "+day,11,muted);
+  head.addSpacer();
+  if (s.events.length &gt; s.fixed) {
+    const e = s.events[s.events.length-1];
+    control(head,"↶ Zurück",mode+"undo."+e[2],ink,tone("#eef3f0","#29342f"),11);
+  }
+  w.addSpacer();
+  const row = w.addStack();
+  const values = totals(s);
+  const items = [
+    ["Rauchen","Stk.","+ 1 Zig.","#0e6b58","#5fcdb0","#dcefe8","#17352d"],
+    ["Alkohol","g","+ "+drinks[prefs.drink][0],"#1f5c94","#86bdec","#dfebf6","#182f45"],
+    ["Liegestütze",prefs.goal?"/ "+prefs.goal:"","+ "+prefs.reps,"#b8401f","#ff9b72","#fde6d8","#40211a"]
+  ];
+  items.forEach(([name,unit,cta,fg,dark,bg,night],i)=&gt;{
+    if (i) row.addSpacer(6);
+    const col = row.addStack();
+    col.layoutVertically();
+    const color = tone(fg,dark);
+    const title = col.addStack();
+    title.addSpacer(); textIn(title,name,12,color,true); title.addSpacer();
+    col.addSpacer(3);
+    const number = col.addStack();
+    number.centerAlignContent();
+    number.addSpacer();
+    textIn(number,String(values[i]).replace(".",","),25,ink,true);
+    number.addSpacer(3);
+    textIn(number,unit,11,muted);
+    number.addSpacer();
+    col.addSpacer(7);
+    control(col,cta,mode+codes[i],color,tone(bg,night),13);
+  });
+  const midnight = new Date(now);
+  midnight.setHours(24,0,1,0);
+  w.refreshAfterDate = midnight;
+  return w;
+}
+async function ask(title,message,choices,fields=[]) {
+  const a = new Alert();
+  a.title=title; a.message=message;
+  fields.forEach(([name,v])=&gt;a.addTextField(name,String(v)));
+  choices.forEach(c=&gt;a.addAction(c));
+  a.addCancelAction("Abbrechen");
+  const index = await a.presentAlert();
+  return [index,fields.map((_,i)=&gt;a.textFieldValue(i).trim())];
+}
+async function setup() {
+  const names = Object.keys(drinks);
+  const [i] = await ask("Getränk","Portion für die Plus-Taste",names.map(k=&gt;drinks[k][0]));
+  if (i&lt;0) return;
+  const [ok,fields] = await ask("Liegestütze","Wiederholungen je Satz und Tagesziel (0 für kein Ziel).",
+    ["Speichern"],[["Satz",prefs.reps],["Ziel",prefs.goal]]);
+  if (ok&lt;0) return;
+  const [reps,goal] = fields.map(Number);
+  if (!fields.every(x=&gt;/^\d+$/.test(x)) || reps&lt;1 || reps&gt;2000 || goal&gt;10000)
+    throw Error("Satz 1–2000, Ziel 0–10000.");
+  write("prefs",{drink:names[i],reps,goal},settings);
+}
+async function exportDay() {
+  const [ok,[date]] = await ask("Widget-Einträge","Welchen Tag möchtest du in Klar übernehmen?",
+    ["Prüfen"],[["JJJJ-MM-TT",today]]);
+  if (ok&lt;0) return;
+  if (!/^\d{4}-\d\d-\d\d$/.test(date)) throw Error("Datum im Format JJJJ-MM-TT eingeben.");
+  const {state:s,save} = load(date,false);
+  if (!s.events.length) throw Error("Keine eigenen Widget-Einträge für diesen Tag. Die Demo bleibt getrennt.");
+  const [yes] = await ask(date+" · "+s.events.length+" Einträge",
+    "Die Datei enthält Uhrzeiten und Mengen im Klartext. Nur „Auf meinem iPhone“ sichern. Mit dem Abschluss endet „Zurück“ für diese Einträge, auch bei Abbruch der Dateiauswahl. Erneutes Sichern bleibt möglich.",
+    ["Abschließen und lokal sichern"]);
+  if (yes&lt;0) return;
+  s.fixed=s.events.length;
+  save();
+  await DocumentPicker.exportString(JSON.stringify({klarWidget:1,date,events:s.events}),"Klar-Widget-"+date+"-"+now.getTime()+".json");
+}
+async function align() {
+  const {state:s,save} = load(today,false);
+  if (s.fixed !== s.events.length) throw Error("Übernimm zuerst alle heutigen Widget-Einträge in Klar.");
+  const [yes,fields] = await ask("Klar-Tagesstand übernehmen",
+    "Erst alle Widget-Einträge in Klar importieren. Dann die drei heutigen Gesamtwerte aus Klar eingeben, inklusive Widget. Neue Tastenanschläge zählen dazu.",
+    ["Anzeige abgleichen"],[["Zigaretten (Stück)",""],["Alkohol (g)",""],["Liegestütze",""]]);
+  if (yes&lt;0) return;
+  const a = fields.map(x=&gt;Number(x.replace(",",".")));
+  if (!fields.every((x,i)=&gt; (i===1?/^\d+([.,]\d)?$/:/^\d+$/).test(x) &amp;&amp; a[i]&lt;=100000))
+    throw Error("Bitte drei Zahlen eingeben, ggf. 0.");
+  if (today!==dateKey(new Date())) throw Error("Tag gewechselt. Bitte neu starten.");
+  s.base=a; s.anchor=s.events.length; s.sync=hhmm(new Date()); save();
+}
+async function main() {
+  if (config.runsInWidget) {
+    const demo = String(args.widgetParameter||"").trim().toLowerCase() !== "aktiv";
+    Script.setWidget(draw(demo,args.widgetAction &amp;&amp; args.widgetAction.id));
+  } else if (config.runsInApp) {
+    const [i] = await ask("Klar · Scriptable",
+      "Mittleres Widget hinzufügen und dieses Skript wählen. Leer = Demo. Parameter „aktiv“ = eigene Daten sichtbar auf dem Home-Bildschirm. Einträge bleiben im Scriptable-Schlüsselbund, getrennt von Klar. Auch andere Skripte können darauf zugreifen.",
+      ["Demo ansehen","Eigene Werte ansehen","Für Klar sichern","Tagesstand abgleichen","Tasten und Ziel"]);
+    if (i===0 || i===1) await draw(i===0,null).presentMedium();
+    if (i===2) await exportDay();
+    if (i===3) await align();
+    if (i===4) await setup();
+  }
+}
+try { await main(); }
+catch (err) {
+  if (config.runsInWidget) {
+    const w = new ListWidget();
+    w.addText("Klar · Speichern oder Lesen fehlgeschlagen. Bitte in Scriptable prüfen.");
+    Script.setWidget(w);
+  } else if (config.runsInApp) await ask("Klar",String(err.message || "Abgebrochen"),["OK"]);
+}
+Script.complete();
+</template>
 <script>
 {
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -410,7 +618,7 @@ function merge(e,c){let ch=false;
   for(const k of['rauchen','alkohol','app']){const o=cleanC(k,c?.[k]);if(o&&(!S.c[k]||o.u>S.c[k].u)){S.c[k]=o;ch=true}}
   if(ch)L$={};return ch}
 let L$={};
-/* Schlüssel und Passwort werden nie im Browser gespeichert. */
+/* Klar persistiert weder Schlüssel noch Passwort. AutoFill verwaltet das Gerät. */
 const vaultName='klar.v3', oldKeys=[LS,'tracker.rauchen.settings','tracker.rauchen.days','tracker.rauchen.last','tracker.alkohol.v1','tracker.liegestuetze.log','tracker.app.pause','tracker.app.seen','tracker.app.bak'];
 const utf=new TextEncoder(), random=n=>crypto.getRandomValues(new Uint8Array(n));
 function encode(bytes){
@@ -523,16 +731,18 @@ function unlockScreen(){
     old=emergency?[]:oldKeys.filter(k=>localStorage.getItem(k)!==null)
   }catch{root.textContent='Klar braucht HTTPS und Zugriff auf den lokalen Browserspeicher.';return}
   const create=!emergency&&lastRaw===null,migrate=old.length;
-  root.innerHTML=`<main class="home ob"><form class="fm" id="unlock" style="display:grid;gap:14px;padding-top:3vh">
+  root.innerHTML=`<main class="home ob"><form class="fm" id="unlock" method="post" autocomplete="on" style="display:grid;align-content:start;gap:14px;padding-top:3vh">
     <div class="lake" data-tab="alkohol">${scene('alkohol',0)}<strong>Klar</strong></div>
     <h1>${create?'Einmal einrichten':'Willkommen zurück'}</h1>
     <p>${create?'Deine Daten werden in diesem Browser verschlüsselt. Wähle ein eigenes langes Passwort. Ohne Passwort gibt es keine Wiederherstellung.':'Entsperre deine Einträge mit deinem Passwort.'}</p>
     ${migrate?'<p>Unverschlüsselte Klar-Daten gefunden. Beim Fortfahren werden sie zusammengeführt und nach erfolgreicher Prüfung durch die verschlüsselte Fassung ersetzt. Schließe vorher andere Klar-Tabs.</p>':''}
+    <input type="text" name="username" autocomplete="username" value="Klar" hidden>
     <label for="pass">Passwort${create?' (mindestens 12 Zeichen)':''}</label>
-    <input id="pass" type="password" autocomplete="off" required>
-    ${create?'<label for="repeat">Passwort wiederholen</label><input id="repeat" type="password" autocomplete="off" required>':''}
+    <input id="pass" name="password" type="password" autocomplete="${create?'new-password':'current-password'}" autocapitalize="none" spellcheck="false" required>
+    ${create?'<label for="repeat">Passwort wiederholen</label><input id="repeat" name="confirm-password" type="password" autocomplete="new-password" required>':''}
     <p role="alert" id="problem" style="color:var(--bad)"></p>
     <button class="cta">${create?(migrate?'Übernehmen und verschlüsseln':'Verschlüsselt starten'):(migrate?'Entsperren und Altdaten verschlüsseln':'Entsperren')}</button>
+    <details class="sm mut"><summary>Wie nutze ich Face ID?</summary><p>Hinterlege dein Passwort für diese Website unter dem Namen „Klar“ in der iPhone-App „Passwörter“. Beim Entsperren tippst du ins Passwortfeld und wählst den Eintrag aus. Bestätige mit Face ID oder Gerätecode und tippe auf „Entsperren“.</p><p style="margin-top:8px">Bei aktiviertem iCloud-Schlüsselbund wird das Passwort synchronisiert. Bewahre es auch für deine Sicherungen auf.</p></details>
     ${create?'<p class="sm mut">Schon eine Datei? Richte zuerst ein lokales Passwort ein und wähle danach „Ich habe schon eine Sicherung“. Vor dem Löschen der Browserdaten immer eine aktuelle Datei sichern.</p>':''}
     </form></main>`;
   $('#unlock').onsubmit=async e=>{
@@ -1078,7 +1288,90 @@ function readCfg(k){const v=i=>$('#'+i).value,now=Date.now(),b={u:now,start:Math
   if(k==='rauchen'){const p=v('fu')==='st',sp=num(v('sp'),1,1000,20);Object.assign(b,{unit:v('fu'),extra:p?0:v('fx'),stop:dval('fq'),sizes:[0,1,2].map(i=>v('fz'+i)),pouch:p?sp:v('fp'),price:v(p?'se':'fe'),lasts:p?sp/num(v('sd'),.1,200,15):v('fl')})}
   else Object.assign(b,{n:v('fn'),drink:v('fd'),price:v('fe'),catalog:catalog(),favorite:cfg(k)?.favorite,limit:v('fg'),...(b.mode==='quit'?perVals():{from:0,until:0})});
   S.c[k]=cleanC(k,b)}
+// Die Widget-Datei ist keine Sicherung. Nur definierte Aktionen, nie Einstellungen
+// oder Bearbeitungen übernehmen. Auch gelöschte IDs bleiben gesperrt.
+function widgetBatch(input){
+  if(input?.klarWidget!==1||typeof input.date!=='string'||!Array.isArray(input.events)||
+     !input.events.length||input.events.length>90)throw Error();
+  const seen=new Set(),rows=[],now=Date.now();
+  for(const entry of input.events){
+    if(!Array.isArray(entry)||entry.length!==3)throw Error();
+    const [t,action,token]=entry;
+    if(!Number.isSafeInteger(t)||t<1||t>now||key(t)!==input.date||typeof action!=='string'||
+       typeof token!=='string'||!/^[a-f0-9]{8}$/.test(token))throw Error();
+    const id='wg-'+t+'-'+token;
+    if(seen.has(id))throw Error();
+    seen.add(id);
+    let e;
+    if(action==='s')e={t,k:'rauchen',g:cfg('rauchen')?.sizes[1]??.75};
+    else if(['bier','wein','spritz'].includes(action))e={t,k:'alkohol',...drinkEntry(action)};
+    else if(/^p[1-9]\d{0,3}$/.test(action)&&+action.slice(1)<=2000)e={t,k:'liegestuetze',n:+action.slice(1)};
+    else throw Error();
+    if(!Object.hasOwn(S.e,id))rows.push({id,e})
+  }
+  return {date:input.date,rows,skipped:seen.size-rows.length}
+}
+async function previewWidget(input){
+  const file=input.files[0],error=$('#widgetError'),session=sheet;
+  input.value='';error.textContent='';
+  try{
+    if(file.size>16384)throw Error();
+    const data=JSON.parse(await file.text());
+    if(!active||!dlg.open||sheet!==session||!input.isConnected)return;
+    show('widgetPreview',widgetBatch(data))
+  }catch{error.textContent='Ungültige Widget-Datei. Bitte Datei, Uhrzeit und Zeitzone prüfen.'}
+}
+async function commitWidget(button){
+  if(sheet?.id!=='widgetPreview'||button.disabled||!stored)return toast('Speicher prüfen und erneut versuchen.');
+  const rows=sheet.arg.rows.filter(({id})=>$('#'+id)?.checked&&!Object.hasOwn(S.e,id));
+  if(!rows.length)return toast('Bitte mindestens einen Eintrag wählen.');
+  button.disabled=true;
+  const now=Date.now(),session=sheet;
+  for(const {id,e} of rows){
+    setZero(e.k,e.t,false);
+    S.e[id]={...e,u:now}
+  }
+  changed();await writes;
+  if(!active||!dlg.open||sheet!==session)return;
+  if(!stored)return toast('Nicht gespeichert. Bitte eine Sicherung anlegen.');
+  show('widget');toast(pl(rows.length,'Eintrag','Einträge')+' übernommen')
+}
 const SHEETS={
+widget(){
+  const td=day(Date.now()),today=k=>list(k).filter(e=>e.t>=td&&e.t<day(td,1));
+  const totals=[today('rauchen').length+' Stk.',nf(today('alkohol').reduce((s,e)=>s+val(e),0),1)+' g',nf(today('liegestuetze').reduce((s,e)=>s+e.n,0))];
+  return head('Scriptable-Widget')+`
+    <button type="button" class="sec" style="margin:0 0 20px" data-open="widgetSetup">Widget einrichten</button>
+    <h3>Einträge übernehmen</h3>
+    <p>Das Widget führt eine eigene Tagesliste. Starte das Skript in Scriptable und wähle „Für Klar sichern“.</p>
+    <p class="sm mut" style="margin-top:10px">Die Tagesdatei enthält Uhrzeiten und Mengen im Klartext. Nur „Auf meinem iPhone“ sichern. Wähle hier ausschließlich eine eigene Widget-Datei.</p>
+    <button class="cta" type="button" data-do="widgetFile">Tagesdatei prüfen</button>
+    <input id="widgetFile" type="file" accept=".json,application/json,text/plain" hidden><p id="widgetError" role="alert"></p>
+    <section style="margin:18px 0;padding:16px;background:var(--soft);border-radius:18px"><h3>Heute in Klar</h3>
+    ${MODS.map(([k,n],i)=>`<p class="row" style="margin-top:8px">${n}<b>${totals[i]}</b></p>`).join('')}</section>
+    <p class="sm mut">Optional nach der Übernahme diese drei Gesamtwerte in Scriptable unter „Tagesstand abgleichen“ eintragen. Das Widget zählt danach neue Einträge dazu.</p>`
+},
+widgetSetup(){return head('Widget einrichten')+`
+  <p>1. Installiere Scriptable auf dem iPhone. Für die Tasten brauchst du iOS 17 oder neuer und eine aktuelle Scriptable-Version.</p>
+  <p style="margin-top:12px">2. Kopiere das Skript, lege in Scriptable mit + ein neues Skript „Klar“ an, füge den Code ein und speichere es.</p>
+  <button type="button" class="sec" data-do="widgetCopy">Skript kopieren</button>
+  <p class="sm mut" id="copyResult" role="status"></p>
+  <details id="widgetCode"><summary>Quelltext anzeigen</summary><textarea id="scriptText" rows="6" aria-label="Scriptable-Code" readonly spellcheck="false">${esc($('#widgetScript').content.textContent)}</textarea></details>
+  <p style="margin-top:16px">3. Füge dem Home-Bildschirm ein mittleres Scriptable-Widget hinzu. Wähle unter „Widget bearbeiten“ das Skript „Klar“. Ohne Parameter testest du mit Beispielen.</p>
+  <p style="margin-top:12px">4. Für eigene Werte gib als Parameter <b>aktiv</b> ein. Die Tageswerte sind auf dem Home-Bildschirm sichtbar. Die Einträge liegen separat im Scriptable-Schlüsselbund. Andere Skripte in Scriptable können sie lesen.</p>
+  <p class="sm mut" style="margin-top:12px">Das Widget braucht dein Passwort nie. In Scriptable kannst du Getränk, Wiederholungen und Ziel ändern. iOS entscheidet, wann es die Anzeige aktualisiert.</p>
+  <button type="button" class="sec" data-open="widget">Zurück zum Abgleich</button>`},
+widgetPreview({date,rows,skipped}){
+  return head('Einträge prüfen')+`<p>${date.split('-').reverse().join('.')} · ${rows.length} neu · ${skipped} bereits verarbeitet</p>
+    <p class="sm mut">Bereits übernommene, bearbeitete und gelöschte Einträge bleiben unverändert. Manuell doppelt erfasste Einträge bitte abwählen.</p>
+    <ul class="log">${rows.map(({id,e})=>{
+      const enabled=mods().includes(e.k)&&(e.k==='liegestuetze'||cfg(e.k));
+      const hint=!enabled?'Bereich zuerst einrichten':isZero(e.k,e.t)?'Ersetzt „'+zeroLabel(e.k)+'“':'';
+      return `<li><label class="fav" style="width:100%;margin:12px 0"><input type="checkbox" id="${id}" ${enabled?'checked':'disabled'}><span>${time(e.t)} · ${e.k==='rauchen'&&!packs()?'Zigarette · ':''}${desc(e)}${hint?'<br><small>'+hint+'</small>':''}</span></label></li>`
+    }).join('')}</ul>
+    ${rows.length?'<button type="button" class="cta" data-do="widgetCommit">Auswahl übernehmen</button>':''}
+    <button type="button" class="sec" data-open="widget">Zurück</button>`
+},
 journal(t){
   const td=day(Date.now()),today=t===td,events=eventsOn(t);
   return head(today?'Heute':t===day(td,-1)?'Gestern':dstr(t))+
@@ -1159,12 +1452,13 @@ settings(){const c=cfg(tab)||{};let o='';
     fld('trainingGoal','Liegestütze pro Trainingstag',cfg('app')?.trainingGoal||'','type="number" inputmode="numeric" min="1" max="10000"')+
     '<p class="sm mut">Optional. Leer lassen, um ohne Ziel zu trainieren. Ruhetage bleiben frei.</p><button class="cta" data-save="training">Speichern</button>';
   else o=head('Einstellungen')+`<p style="font-weight:600">Diese Bereiche nutzt du</p><div class="chips">${MODS.map(([m,n])=>`<button type="button" data-mod="${m}" aria-pressed="${mods().includes(m)}">${n}</button>`).join('')}</div><p class="sm mut" style="margin-top:8px">Ausgeblendete Bereiche behalten ihre Einträge.</p><button type="button" class="sec" data-open="why">Gründe bearbeiten</button><button type="button" class="sec" data-open="save">Sparziel bearbeiten</button>`;
-  return o+`<h2 style="margin-top:32px">App-Sperre</h2>
+  return o+`${tab==='heute'?'<h2 style="margin-top:32px">iPhone</h2><button type="button" class="sec" data-open="widget">Scriptable-Widget</button>':''}
+  <h2 style="margin-top:32px">App-Sperre</h2>
   ${sel('idleMinutes','Bei Inaktivität',idleMinutes(),[[1,'Nach 1 Minute'],[5,'Nach 5 Minuten'],[15,'Nach 15 Minuten'],[30,'Nach 30 Minuten']])}
   ${sel('awayMinutes','Beim App-Wechsel',awayMinutes(),[[0,'Sofort'],[1,'Nach 1 Minute'],[5,'Nach 5 Minuten']])}
   <p class="sm mut">Im Hintergrund wird die Ansicht sofort verdeckt. Speichere offene Formulare vor dem Sperren.</p>
   <button type="button" class="sec" data-do="lock">Jetzt sperren</button>
-  <h2 style="margin-top:32px">Daten · Klar 1.2</h2>
+  <h2 style="margin-top:32px">Daten · Klar 1.3</h2>
   <p class="sm" style="margin-bottom:8px">${lsGet('tracker.app.bak')?'Zuletzt als gesichert markiert am '+dstr(lsGet('tracker.app.bak')):'Noch keine Sicherung bestätigt.'}</p><p class="sm mut">${stored?'Verschlüsselt im Browser.':'Speichern fehlgeschlagen!'} Vor dem Löschen der Browserdaten eine aktuelle Datei sichern. Nur die Datei bleibt erhalten.</p><button type="button" class="sec" data-do="export">Verschlüsselte Datei sichern</button><button type="button" class="sec" data-do="import">Sicherung oder alte Daten laden</button>${tab==='heute'?'':'<button type="button" class="sec" data-do="wipe" style="color:var(--bad)">Alle Einträge dieser Seite löschen</button>'}<input type="file" id="ff" accept=".json,application/json,text/plain" hidden>`},
 stop(){return tab==='alkohol'?head('Ganz verzichten')+'<p>Ab jetzt zählt die Uhr seit deinem letzten Getränk. Du kannst auch einen Zeitraum wählen. Alle Einträge bleiben erhalten.</p>'+period({})+'<p class="sm mut" style="margin-top:14px">Trinkst du täglich viel? Dann hör nicht allein abrupt auf, sondern sprich vorher mit einer Ärztin oder einem Arzt.</p><button class="cta" data-save="stop">Ich verzichte</button><button type="button" class="sec" data-close>Noch nicht</button>':head('Ganz aufhören')+'<p>Ab jetzt zählt die Uhr seit deiner letzten Zigarette, und du siehst dein nächstes Gesundheitsziel. Alle Einträge bleiben erhalten. In den Einstellungen kannst du jederzeit zurück zum Reduzieren.</p><button class="cta" data-save="stop">Ich höre jetzt auf</button><button type="button" class="sec" data-close>Noch nicht</button>'},
 crave(a){return head('Das geht vorbei')+`<p>Verlangen dauert meist nur wenige Minuten. <span class="src">${src('crav')}</span></p>${reason()?`<p style="margin-top:8px">Dein Grund: <b>${esc(reason())}</b></p>`:''}<div class="lungs"><i style="animation-delay:-${(Date.now()-a.s)/1e3}s"></i><i style="animation-delay:-${(Date.now()-a.s)/1e3}s"></i><p><b id="br"></b><span id="cd"></span></p></div><p style="font-weight:600">Was hat es ausgelöst?</p>${chips(a.w,'cw')}<button class="cta" data-save="won">Geschafft</button><button type="button" class="sec" data-do="smoked">Doch geraucht</button>`},
@@ -1251,6 +1545,14 @@ document.addEventListener('click',e=>{
   if(!active)return;
   const b=e.target.closest('button,[data-day]');if(!b||b.closest('#toast'))return;const d=b.dataset;
   if(d.do==='lock'||d.do==='lockNow')return lockApp();
+  if(d.do==='widgetFile')return $('#widgetFile').click();
+  if(d.do==='widgetCommit')return commitWidget(b);
+  if(d.do==='widgetCopy'){
+    const area=$('#scriptText'),result=$('#copyResult');
+    const manual=()=>{if(area.isConnected){$('#widgetCode').open=true;area.focus();area.select();result.textContent='Markierten Text kopieren.'}};
+    if(!navigator.clipboard?.writeText)return manual();
+    return navigator.clipboard.writeText(area.value).then(()=>{result.textContent='Skript kopiert.'},manual)
+  }
   if(d.journal)return show('journal',+d.journal);
   if(d.event&&S.e[d.event]&&!S.e[d.event].x)return show('edit',d.event);
   if(d.quick)return show('quick',d.quick);
@@ -1306,6 +1608,7 @@ document.addEventListener('click',e=>{
   else if(d.do==='export')exportData();else if(d.do==='import')show('paste');else if(d.do==='file')$('#ff').click();
   else if(d.do==='wipe'){if(!d.sure){d.sure=1;b.textContent='Wirklich löschen? Nochmal tippen';return}const u=Date.now();for(const id in S.e)if(S.e[id].k===tab||S.e[id].k==='frei-'+tab||tab==='rauchen'&&S.e[id].k==='verlangen')S.e[id]={...S.e[id],x:1,u};if(S.c[tab])S.c[tab]={u,x:1};dlg.close();changed();toast('Gelöscht')}});
 dlg.addEventListener('change',e=>{if(e.target.id==='idleMinutes'||e.target.id==='awayMinutes')lsSet(e.target.id,+e.target.value);
+  if(active&&e.target.id==='widgetFile'&&e.target.files[0])previewWidget(e.target);
   if(e.target.dataset.w)why(e.target.dataset.w,e.target.value);if(e.target.id==='ff'&&e.target.files[0])loadFile(e.target)});
 document.addEventListener('input',e=>{
   if(['pMl','pAbv'].includes(e.target.id)){

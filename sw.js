@@ -1,5 +1,5 @@
 /* Klar offline: alle Dateien liegen nach dem ersten Öffnen auf dem Gerät. Die Kennung setzt bau.mjs aus dem Inhalt. */
-const V='da4481b11b225e',CACHE='klar-'+V,FILES=["index.html","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","font/figtree-latin.woff2","font/figtree-latin-ext.woff2"];
+const V='5318d7557ec72a',CACHE='klar-'+V,FILES=["index.html","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","font/figtree-latin.woff2","font/figtree-latin-ext.woff2"];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const c=await caches.open(CACHE);
   await Promise.all(FILES.map(async f=>{const r=await fetch(f+'?v='+V,{cache:'reload'});if(!r.ok)throw Error(f+' '+r.status);await c.put(f,r)}));
