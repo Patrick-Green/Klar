@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qlnmqA0lttrRmONjGVsacF3g5v/l5oePJ6VltMuyMvI=' 'sha256-dldLuM8OZTFl0yZul8kO+poNHTqJpgMciM46YRCdIdg='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oWHTV3Z0gRFNwwfbTOXIlkkoGONyEV7vQr448EyhSy4=' 'sha256-6U1z23aG7n50eSYJoRWUDzOpEO28k7PONzsmFBrRY0w='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Klar</title>
 <meta name="robots" content="noindex">
@@ -165,7 +165,7 @@ label{display:block;font-weight:600;font-size:15px;margin:16px 0 6px}
 </style>
 </head>
 <body data-tab="heute">
-<div id="saveWarning" role="alert" style="position:sticky;top:0;z-index:99;background:var(--bad);color:white;padding:12px" hidden></div><div id="app"></div>
+<div id="notice" role="alert" style="background:var(--soft);padding:16px" hidden></div><div id="saveWarning" role="alert" style="position:sticky;top:0;z-index:99;background:var(--bad);color:white;padding:12px" hidden></div><div id="app"></div>
 <nav hidden aria-label="Seiten"><div>
 <a href="#heute"><svg class="i" viewBox="0 0 24 24"><path d="M2.500 19 9 8l4 6.500 2.500-3.500 6 8zM17 6.500h.01"/><circle cx="17.500" cy="5.500" r="2"/></svg>Heute</a>
 <a href="#rauchen"><svg class="i" viewBox="0 0 24 24"><path d="M3 15h13v4H3zM19 15v4M21.500 15v4M16 11c0-3 3-2 3-5M20 11c0-2 1.500-2 1.500-4"/></svg>Rauchen</a>
@@ -314,6 +314,13 @@ function cache(){
     banner.textContent='Nicht gespeichert. Speicher voll, Daten gelöscht oder andere Sitzung aktiv. Jetzt Datei sichern!'
   })
 }
+function notice(message){
+  const n=$('#notice');n.textContent=message;n.hidden=false
+}
+addEventListener('storage',e=>{
+  if(oldKeys.includes(e.key)&&e.newValue!==null)
+    notice('Eine ältere Version hat unverschlüsselte Daten gespeichert. Alte Tabs schließen, aktuelle Datei sichern und Klar neu öffnen.')
+});
 function unlockScreen(){
   const root=$('#app');
   let old;
@@ -322,16 +329,16 @@ function unlockScreen(){
     lastRaw=localStorage.getItem(vaultName);
     old=oldKeys.filter(k=>localStorage.getItem(k)!==null)
   }catch{root.textContent='Klar braucht HTTPS und Zugriff auf den lokalen Browserspeicher.';return}
-  const create=lastRaw===null,migrate=create&&old.length;
+  const create=lastRaw===null,migrate=old.length;
   root.innerHTML=`<main class="home ob"><form class="fm" id="unlock" style="display:grid;gap:14px;padding-top:12vh">
     <h1>${create?'Klar einrichten':'Klar entsperren'}</h1>
     <p>${create?'Deine Daten werden in diesem Browser verschlüsselt. Wähle ein eigenes langes Passwort. Ohne Passwort gibt es keine Wiederherstellung.':'Gib dein lokales Passwort ein.'}</p>
-    ${migrate?'<p>Vorhandene Klar-Daten werden nach erfolgreicher Verschlüsselung durch die verschlüsselte Fassung ersetzt. Schließe vorher andere Klar-Tabs.</p>':''}
+    ${migrate?'<p>Unverschlüsselte Klar-Daten gefunden. Beim Fortfahren werden sie zusammengeführt und nach erfolgreicher Prüfung durch die verschlüsselte Fassung ersetzt. Schließe vorher andere Klar-Tabs.</p>':''}
     <label for="pass">Passwort${create?' (mindestens 12 Zeichen)':''}</label>
     <input id="pass" type="password" autocomplete="off" required>
     ${create?'<label for="repeat">Passwort wiederholen</label><input id="repeat" type="password" autocomplete="off" required>':''}
     <p role="alert" id="problem" style="color:var(--bad)"></p>
-    <button class="cta">${create?(migrate?'Übernehmen und verschlüsseln':'Verschlüsselt starten'):'Entsperren'}</button>
+    <button class="cta">${create?(migrate?'Übernehmen und verschlüsseln':'Verschlüsselt starten'):(migrate?'Entsperren und Altdaten verschlüsseln':'Entsperren')}</button>
     ${create?'<p class="sm mut">Schon eine Datei? Richte zuerst ein lokales Passwort ein und wähle danach „Ich habe schon eine Sicherung“. Vor dem Löschen der Browserdaten immer eine aktuelle Datei sichern.</p>':''}
     </form></main>`;
   $('#unlock').onsubmit=async e=>{
@@ -343,36 +350,52 @@ function unlockScreen(){
     }
     button.disabled=true;problem.textContent='Bitte warten …';
     try{
+      S={e:{},c:{}};extras={};L$={};
       if(create){
-        const original=new Map(old.map(k=>[k,localStorage.getItem(k)]));
-        const get=k=>JSON.parse(original.get(k)??'null');
-        const prior=get(LS)??legacy(get);
-        merge(prior.e,prior.c);
-        if(Object.keys(prior.e||{}).length!==Object.keys(S.e).length ||
-           Object.keys(prior.c||{}).length!==Object.keys(S.c).length)throw Error();
-        review=!original.has(LS)&&!!S.c.rauchen;
-        for(const k of old)if(k.startsWith('tracker.app.')&&k!==LS)extras[k]=get(k);
-        if(old.some(k=>!k.startsWith('tracker.app.')))extras.legacy=Object.fromEntries(old.filter(k=>!k.startsWith('tracker.app.')).map(k=>[k,get(k)]));
-        salt=random(16);secret=await derive(pw,salt);
-        const text=snapshot();
-        const raw=await seal(text);
-        if(JSON.stringify((await openVault(JSON.parse(raw),pw)).data)!==text)throw Error();
-        if(localStorage.getItem(vaultName)!==null||oldKeys.some(k=>localStorage.getItem(k)!==(original.get(k)??null)))throw Error();
-        localStorage.setItem(vaultName,raw);
-        if(localStorage.getItem(vaultName)!==raw)throw Error();
-        lastRaw=raw;
-        for(const k of old)if(localStorage.getItem(k)===original.get(k))localStorage.removeItem(k)
+        salt=random(16);secret=await derive(pw,salt)
       }else{
         const result=await openVault(JSON.parse(lastRaw),pw);
         secret=result.key;salt=result.salt;extras=result.data.extras||{};
         merge(result.data.e,result.data.c)
       }
-      pref={...pref,...extras['tracker.app.pause']}
+      if(create||migrate){
+        const original=new Map(old.map(k=>[k,localStorage.getItem(k)]));
+        let damaged=false;
+        const get=k=>{
+          try{return JSON.parse(original.get(k)??'null')}
+          catch{damaged=true;return null}
+        };
+        let prior=get(LS);
+        if(!prior)try{prior=legacy(get)}catch{damaged=true}
+        if(prior){
+          try{
+            merge(prior.e,prior.c);
+            if(Object.keys(prior.e||{}).some(k=>!Object.hasOwn(S.e,k))||
+               Object.keys(prior.c||{}).some(k=>!Object.hasOwn(S.c,k)))damaged=true
+          }catch{damaged=true}
+        }
+        review=create&&!original.has(LS)&&!!S.c.rauchen;
+        for(const k of old)if(k.startsWith('tracker.app.')&&k!==LS)extras[k]??=get(k);
+        // Keep unreadable or conflicting originals inside the encrypted file.
+        if(damaged||(!create&&migrate)||old.some(k=>!k.startsWith('tracker.app.'))){
+          (extras.recovery??=[]).push(Object.fromEntries(original))
+        }
+        const text=snapshot(),raw=await seal(text);
+        if(JSON.stringify((await openVault(JSON.parse(raw),pw)).data)!==text)throw Error();
+        if(localStorage.getItem(vaultName)!==lastRaw||oldKeys.some(k=>localStorage.getItem(k)!==(original.get(k)??null)))throw Error();
+        localStorage.setItem(vaultName,raw);
+        if(localStorage.getItem(vaultName)!==raw)throw Error();
+        lastRaw=raw;
+        for(const k of old)if(localStorage.getItem(k)===original.get(k))localStorage.removeItem(k)
+      }
+      const pause=extras['tracker.app.pause'];
+      if(Number.isFinite(pause?.len)&&typeof pause.snd==='boolean')pref={len:pause.len,snd:pause.snd}
     }catch{
       problem.textContent=create?'Einrichtung fehlgeschlagen. Speicher prüfen und Seite neu laden.':'Passwort falsch oder Daten beschädigt.';
       button.disabled=false;return
     }
-    start()
+    start();
+    if(extras.recovery?.length)notice('Zusätzliche Altdaten sind verschlüsselt archiviert. Prüfe die Einträge und sichere eine Datei. Nicht lesbare Einträge erscheinen eventuell nicht in der Ansicht.')
   }
 }
 
@@ -758,7 +781,7 @@ day(t){const l=[...(byDay(tab)[key(t)]||[]),...(tab==='rauchen'?byDay('verlangen
   const what=tab==='rauchen'&&packs()?'<input type="hidden" id="aw" value="0.75">':tab==='rauchen'?`<div><label for="aw">Größe</label><select id="aw">${SIZES.map((s,i)=>`<option value="${(cfg(tab)?.sizes||[.5,.75,1])[i]}" ${i===1?'selected':''}>${s}</option>`).join('')}</select></div>`:tab==='alkohol'?`<div><label for="aw">Getränk</label><select id="aw">${opts('bier')}</select></div>`:fld('aw','Wiederholungen',10,'type="number" inputmode="numeric" min="1"');
   return head(dstr(t))+(l.length?`<ul class="log">${l.map(e=>`<li><span>${time(e.t)}</span><b>${desc(e)}</b>${tab==='rauchen'?`<select data-w="${e.id}" aria-label="Auslöser"><option value="">Auslöser</option>${Object.entries(TR).map(([k,n])=>`<option value="${k}" ${e.w===k?'selected':''}>${n}</option>`).join('')}</select>`:''}<button type="button" data-del="${e.id}">Löschen</button></li>`).join('')}</ul>`:'<p class="mut">Kein Eintrag an diesem Tag.</p>')+`<div class="two">${what}${fld('at','Uhrzeit',time(d),'type="time"')}</div><button class="cta" data-save="entry">Eintragen</button>`},
 paste(){return head('Sicherung laden')+'<p>Die Einträge werden zusammengeführt. Einstellungen aus der Datei werden übernommen. Alte JSON-Dateien können unverschlüsselt sein.</p><label for="bp">Passwort der Datei (bei alten Dateien leer lassen)</label><input id="bp" type="password" autocomplete="off"><button type="button" class="sec" data-do="file">Datei auswählen</button><input type="file" id="ff" accept=".json,application/json,text/plain" hidden><p id="fileError" role="alert"></p>'},
-backup(){return head('Verschlüsselte Sicherung')+'<p>Wähle „In Dateien sichern“ → „Auf meinem iPhone“. Vermeide iCloud Drive und andere Apps. Die Datei enthält den aktuellen Stand. Zum Öffnen brauchst du dein Klar-Passwort.</p><button type="button" class="cta" id="saveFile">Datei sichern</button><p id="result" role="status"></p><button type="button" class="sec" hidden id="saved">Ich habe die Datei gesichert</button>'}};
+backup(){return head('Verschlüsselte Sicherung')+'<p>Wähle „In Dateien sichern“ → „Auf meinem iPhone“. Vermeide iCloud Drive und andere Apps. Die Datei enthält den aktuellen Stand. Zum Öffnen brauchst du dein Klar-Passwort.</p><button type="button" class="cta" id="saveFile">Datei sichern</button><button type="button" class="sec" hidden id="alternative">Verschlüsselte Textdatei sichern</button><p id="result" role="status"></p><button type="button" class="sec" hidden id="saved">Ich habe die Datei gesichert</button>'}};
 let th;
 function toast(m,undo){const e=$('#toast'),b=$('button',e);$('span',e).textContent=m;b.hidden=!undo;b.onclick=()=>{undo();e.classList.remove('on')};e.classList.add('on');(dlg.open?dlg:document.body).append(e);clearTimeout(th);th=setTimeout(()=>e.classList.remove('on'),undo?6000:3000)}
 dlg.addEventListener('close',()=>{document.body.append($('#toast'));sheet=null;dlg.innerHTML=''});
@@ -775,13 +798,18 @@ function importText(s){let d;try{d=JSON.parse(s)}catch{return toast('Das sind ke
   for(const id in o.e||{})if(S.e[id]?.x&&o.e[id]&&!o.e[id].x)o.e[id].u=now;
   for(const k in o.c||{})if((!cfg(k)||(d.e&&o.c[k]&&!o.c[k].x))&&o.c[k])o.c[k].u=now;
   const settings=d.extras;
+  if(Array.isArray(settings?.recovery)&&settings.recovery.length){
+    (extras.recovery??=[]).push(...settings.recovery);
+    notice('Die Sicherung enthält archivierte Altdaten. Bitte die Einträge prüfen.');
+    cache()
+  }
   if(settings?.['tracker.app.pause']){
     const {len,snd}=settings['tracker.app.pause'];
     if([0,60,90,120,180].includes(len)&&typeof snd==='boolean'){
       pref={len,snd};extras['tracker.app.pause']=pref
     }
   }
-  const ok=merge(o.e,o.c);if(ok){if(onb&&!needOnb())onb=null;changed()}dlg.close();toast(ok?'Daten geladen':'Keine neuen Einträge gefunden')}
+  const ok=merge(o.e,o.c);if(!ok&&settings)cache();if(ok){if(onb&&!needOnb())onb=null;changed()}dlg.close();toast(ok?'Daten geladen':'Keine neuen Einträge gefunden')}
 async function exportData(){
   show('backup');
   const save=$('#saveFile'),result=$('#result'),saved=$('#saved');
@@ -789,20 +817,25 @@ async function exportData(){
   try{
     const file=new File([await seal(snapshot())],'klar-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json',{type:'application/json'});
     const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-    const files=[file],share=ios&&navigator.share&&navigator.canShare?.({files});
+    const alt=$('#alternative');
+    const txt=new File([file],file.name+'.txt',{type:'text/plain'});
+    alt.hidden=!ios;
     save.disabled=false;
-    save.onclick=async()=>{
+    const send=async f=>{
       try{
-        if(share)await navigator.share({files});
+        const files=[f];
+        if(ios&&navigator.share&&navigator.canShare?.({files}))await navigator.share({files});
         else{
           const a=document.createElement('a');
-          a.href=URL.createObjectURL(file);a.download=file.name;a.click();
+          a.href=URL.createObjectURL(f);a.download=f.name;a.click();
           setTimeout(()=>URL.revokeObjectURL(a.href),60000)
         }
         result.textContent='Prüfe, ob die Datei lokal gespeichert wurde. Downloads können in iCloud Drive landen.';
         saved.hidden=false
       }catch{result.textContent='Speichern abgebrochen oder nicht möglich.'}
     };
+    save.onclick=()=>send(file);
+    alt.onclick=()=>send(txt);
     saved.onclick=()=>{lsSet('tracker.app.bak',Date.now());dlg.close();render()}
   }catch{result.textContent='Die Datei konnte nicht verschlüsselt werden.'}
 }
@@ -879,11 +912,9 @@ unlockScreen();
 </script>
 <script>
 /* Offline-Speicher und Aktualisierung: eine neue Fassung lädt im Hintergrund und erscheint beim nächsten Öffnen */
-if('serviceWorker'in navigator){const sw=navigator.serviceWorker;let neu=false,had=!!sw.controller;
+if('serviceWorker'in navigator){const sw=navigator.serviceWorker;
   sw.register('sw.js').catch(()=>{});
-  sw.addEventListener('controllerchange',()=>{if(had)neu=true;had=true});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)return;
-    if(neu&&!document.querySelector('dialog[open],#ob,#rt'))return location.reload();
     sw.getRegistration().then(r=>r?.update()).catch(()=>{})})}
 </script>
 </body>
