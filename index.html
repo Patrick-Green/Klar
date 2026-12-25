@@ -2,8 +2,9 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta name="klar-build" content="7b18a718c984ab">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-M8qcqaFCFrEMr2cDhdHyrMiEL+ZdE6NKgBaf4WDNFlk=' 'sha256-hkwWiQDPmzXqQ9cNpJAk8yhX+SYGebtyrHLcrj1VJI0='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n7zysRq9KJWYtrzofo/VVFVteML/j0G1364ikjuY+jM='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Klar</title>
 <meta name="robots" content="noindex">
@@ -277,9 +278,10 @@ nav a{font-size:11px}
 </div></nav>
 <dialog id="dlg" aria-label="Eingabe"></dialog>
 <div id="toast" role="status"><span></span><button type="button">Rückgängig</button></div>
-<template id="widgetScript">// Klar 1.3 · Scriptable · mittleres Widget · iOS 17+
+<template id="widgetScript">// Klar 1.4 · Scriptable · mittleres Widget · iOS 17+
 // Ohne Parameter: Demo. Mit Parameter „aktiv“: eigene Einträge.
-// Keine Netzaufrufe, keine Zwischenablage, kein Klar-Passwort.
+// Widget ohne Netz. Nur beim Öffnen der App lädt die WebView die Klar-Programmdateien.
+// Kein Passwort und keine Einträge in URLs, Zwischenablage oder Netzaufrufen.
 const prefix = "de.klar.widget.v1.";
 const pad = n =&gt; String(n).padStart(2, "0");
 function dateKey(d) {
@@ -290,6 +292,7 @@ const today = dateKey(now);
 const hhmm = d =&gt; pad(d.getHours()) + ":" + pad(d.getMinutes());
 const drinks = {bier:["0,5 l Bier",20], wein:["0,2 l Wein",19], spritz:["Spritzer",12]};
 const read = k =&gt; Keychain.contains(prefix+k) ? Keychain.get(prefix+k) : null;
+const firstDay = () =&gt; JSON.parse(read("firstDay")||'""');
 function write(k, value, previous) {
   if (read(k) !== previous) throw Error("Inzwischen geändert. Bitte nochmals prüfen.");
   const raw = JSON.stringify(value);
@@ -352,17 +355,31 @@ function draw(demo,action) {
     textIn(w,"Klar braucht iOS 17 oder neuer.",14,ink);
     return w;
   }
+  if(!demo &amp;&amp; (!read("pair") || today&lt;firstDay())){
+    const from=firstDay();
+    if(config.runsInWidget)w.url="scriptable:///run/"+encodeURIComponent(Script.name())+"?openKlar=1";
+    textIn(w,"Klar",17,ink,true);
+    w.addSpacer(10);
+    textIn(w,from?"Start am "+from.split("-").reverse().join(".")+" um 00:00 Uhr":"Klar öffnen und einrichten",16,ink,true);
+    w.addSpacer(6);
+    textIn(w,from?"Heute bleibt ungewertet.":"Tippen, um das Widget zu verbinden.",13,muted);
+    if(from)w.refreshAfterDate=new Date(from+"T00:00:01");
+    else w.refreshAfterDate=new Date(now.getTime()+60000);
+    return w;
+  }
   const {state:s,save} = load(today,demo);
   const mode = demo ? "test." : "live.";
   const codes = ["s",prefs.drink,"p"+prefs.reps];
+  const enabled = demo ? [true,true,true] : JSON.parse(read("enabled")||"[true,true,true]");
   const last = s.events[s.events.length-1];
   let status = "";
   if (action &amp;&amp; action.startsWith(mode)) {
     const code = action.slice(mode.length);
-    if (codes.includes(code)) {
+    if (codes.includes(code) &amp;&amp; enabled[codes.indexOf(code)]) {
       if (s.events.length &gt;= 90) status = "Tageslimit erreicht";
       else {
         s.events.push([now.getTime(),code,UUID.string().slice(0,8).toLowerCase()]);
+        if(!demo) markPending(today);
         save();
       }
     } else if (last &amp;&amp; code === "undo."+last[2] &amp;&amp; s.events.length &gt; s.fixed) {
@@ -371,6 +388,8 @@ function draw(demo,action) {
     } else status = "Bitte erneut tippen";
   }
   const head = w.addStack();
+  if (!demo &amp;&amp; config.runsInWidget)
+    head.url="scriptable:///run/"+encodeURIComponent(Script.name())+"?openKlar=1";
   head.centerAlignContent();
   textIn(head,"Klar",16,ink,true);
   head.addSpacer(8);
@@ -400,12 +419,13 @@ function draw(demo,action) {
     const number = col.addStack();
     number.centerAlignContent();
     number.addSpacer();
-    textIn(number,String(values[i]).replace(".",","),25,ink,true);
+    textIn(number,enabled[i]?String(values[i]).replace(".",","):"–",25,ink,true);
     number.addSpacer(3);
-    textIn(number,unit,11,muted);
+    textIn(number,enabled[i]?unit:"",11,muted);
     number.addSpacer();
     col.addSpacer(7);
-    control(col,cta,mode+codes[i],color,tone(bg,night),13);
+    if(enabled[i])control(col,cta,mode+codes[i],color,tone(bg,night),13);
+    else textIn(col,"Ausgeblendet",10,muted);
   });
   const midnight = new Date(now);
   midnight.setHours(24,0,1,0);
@@ -449,6 +469,7 @@ async function exportDay() {
   await DocumentPicker.exportString(JSON.stringify({klarWidget:1,date,events:s.events}),"Klar-Widget-"+date+"-"+now.getTime()+".json");
 }
 async function align() {
+  if(today&lt;firstDay())throw Error("Der erste Erfassungstag hat noch nicht begonnen.");
   const {state:s,save} = load(today,false);
   if (s.fixed !== s.events.length) throw Error("Übernimm zuerst alle heutigen Widget-Einträge in Klar.");
   const [yes,fields] = await ask("Klar-Tagesstand übernehmen",
@@ -461,18 +482,110 @@ async function align() {
   if (today!==dateKey(new Date())) throw Error("Tag gewechselt. Bitte neu starten.");
   s.base=a; s.anchor=s.events.length; s.sync=hhmm(new Date()); save();
 }
+// Das Widget ergänzt den Tagesindex. Beim Abgleich werden bestätigte Tage
+// entfernt. Nach einem Abbruch dürfen dieselben IDs erneut angeboten werden.
+function markPending(d) {
+  const old=read("pending"),dates=JSON.parse(old||"[]");
+  if(!dates.includes(d))write("pending",dates.concat(d),old);
+}
+const site="https://patrick-green.github.io/Klar/";
+const address=site+"?app=scriptable";
+function packet(from="") {
+  const date=dateKey(new Date()),old=read("pending");
+  const dates=Array.from(new Set(JSON.parse(old||"[]").concat(date)));
+  const batches=[];
+  for (const d of dates) {
+    if(d&lt;from)continue;
+    const {state:s,save}=load(d,false);
+    // Nach Übergabe nur noch in Klar ändern. Neue Tastenanschläge bleiben offen.
+    if(s.fixed!==s.events.length){s.fixed=s.events.length;save()}
+    if(s.events.length)batches.push({klarWidget:1,date:d,events:s.events});
+  }
+  return {date,old,batches};
+}
+function acceptReply(p,r) {
+  if(!r || r.date!==p.date || !Array.isArray(r.values) || r.values.length!==3 ||
+     !r.values.every(v=&gt;Number.isFinite(v)&amp;&amp;v&gt;=0) || !Array.isArray(r.enabled) ||
+     r.enabled.length!==3 || !r.enabled.every(v=&gt;typeof v==="boolean"))return false;
+  const from=r.firstDay||"",oldStart=read("firstDay");
+  if(from &amp;&amp; !/^\d{4}-\d\d-\d\d$/.test(from))return false;
+  if(from&amp;&amp;JSON.stringify(from)!==oldStart)write("firstDay",from,oldStart);
+  if(p.date&gt;=from){
+    const {state:s,save}=load(p.date,false);
+    const sent=p.batches.find(b=&gt;b.date===p.date);
+    const n=sent?sent.events.length:0;
+    if(JSON.stringify(s.events.slice(0,n))!==JSON.stringify(sent?sent.events:[]))return false;
+    s.base=r.values;s.anchor=n;s.sync=hhmm(new Date());save();
+  }
+  const previous=read("enabled");
+  if(JSON.stringify(r.enabled)!==previous)write("enabled",r.enabled,previous);
+  if(read("pending")===p.old &amp;&amp; p.old){
+    const remaining=JSON.parse(p.old).filter(d=&gt;{
+      if(d&lt;from)return true;
+      if(r.pending.includes(d))return true;
+      const b=p.batches.find(x=&gt;x.date===d);
+      return load(d,false).state.events.length!==(b?b.events.length:0);
+    });
+    if(JSON.stringify(remaining)!==p.old)write("pending",remaining,p.old);
+  }
+  return true;
+}
+async function openKlar(){
+  const paired=read("pair");
+  if(!paired){
+    const [answer]=await ask("Klar lokal verbinden",
+      "Scriptable lädt Klar von patrick-green.github.io. Diese Ansicht hat einen eigenen Speicher. Nach dem Entsperren übernimmt Klar offene Widget-Einträge und gibt die drei Tageswerte an den Scriptable-Schlüsselbund zurück. Andere Skripte können diese Werte lesen. Safari-Daten werden nicht automatisch übernommen.",
+      ["Verbinden und Klar öffnen"]);
+    if(answer&lt;0)return;
+  }
+  const candidate=read("candidate");
+  const id=paired?JSON.parse(paired):candidate?JSON.parse(candidate):UUID.string();
+  if(!paired&amp;&amp;!candidate)write("candidate",id,null);
+  const view=new WebView();
+  view.shouldAllowRequest=req=&gt;{
+    const u=req.url.split("#")[0];
+    return u===address || u===site || (u.startsWith(site)&amp;&amp;
+      /^(font\/[a-z-]+\.woff2|icon-\d+\.png|manifest\.webmanifest)$/.test(u.slice(site.length)));
+  };
+  await view.loadURL(address);
+  const target='location.origin+location.pathname+location.search==='+JSON.stringify(address)+' &amp;&amp; window===window.top &amp;&amp; window.klarDevice';
+  const ready=await view.evaluateJavaScript('('+target+') ? klarDevice.connect('+JSON.stringify(id)+','+Boolean(paired)+') : "unsupported"');
+  if(ready!=="ready")throw Error(ready==="missing"?
+    "Der verbundene Klar-Speicher fehlt. Prüfe zuerst deine Sicherung. Es wurde nichts abgeglichen.":
+    "Klar 1.4 konnte nicht geladen werden. Internet und Version prüfen.");
+  let closed=false;
+  const dismissed=view.present(true).then(()=&gt;{closed=true;return null});
+  async function call(code){
+    return Promise.race([dismissed,view.evaluateJavaScript(
+      'if('+target+'){'+code+'}else{completion(null)}',true)]);
+  }
+  while(!closed){
+    const request=await call('klarDevice.wait(completion)');
+    if(!request||closed)break;
+    const p=packet(request.firstDay);
+    const reply=await call('klarDevice.sync('+JSON.stringify({date:p.date,batches:p.batches})+').then(completion,()=&gt;completion(null))');
+    if(closed||!reply)break;
+    if(reply.retry)continue;
+    if(!acceptReply(p,reply))break;
+    if(!paired&amp;&amp;!read("pair"))write("pair",id,null);
+    await view.evaluateJavaScript('if('+target+'){klarDevice.confirm('+JSON.stringify(reply.pending.length)+')}true');
+  }
+  await dismissed;
+}
 async function main() {
   if (config.runsInWidget) {
     const demo = String(args.widgetParameter||"").trim().toLowerCase() !== "aktiv";
     Script.setWidget(draw(demo,args.widgetAction &amp;&amp; args.widgetAction.id));
   } else if (config.runsInApp) {
+    if(args.queryParameters &amp;&amp; args.queryParameters.openKlar==="1")return openKlar();
     const [i] = await ask("Klar · Scriptable",
       "Mittleres Widget hinzufügen und dieses Skript wählen. Leer = Demo. Parameter „aktiv“ = eigene Daten sichtbar auf dem Home-Bildschirm. Einträge bleiben im Scriptable-Schlüsselbund, getrennt von Klar. Auch andere Skripte können darauf zugreifen.",
-      ["Demo ansehen","Eigene Werte ansehen","Für Klar sichern","Tagesstand abgleichen","Tasten und Ziel"]);
+      ["Demo ansehen","Eigene Werte ansehen","Für Klar sichern","Tagesstand abgleichen","Tasten und Ziel","Klar öffnen &amp; abgleichen"]);
     if (i===0 || i===1) await draw(i===0,null).presentMedium();
     if (i===2) await exportDay();
     if (i===3) await align();
     if (i===4) await setup();
+    if (i===5) await openKlar();
   }
 }
 try { await main(); }
@@ -551,15 +664,21 @@ rauchen:[
 [10*Y,'10 Jahre','Halbes Lungenkrebsrisiko','Es ist etwa halb so hoch wie bei Rauchern. Auch das Risiko für Mund-, Rachen- und Blasenkrebs sinkt.','who'],
 [15*Y,'15 Jahre','Herzrisiko wie bei Nichtrauchern','Bei der koronaren Herzkrankheit ist der Unterschied verschwunden.','who']],
 alkohol:[
-[D,'1 Tag','Die erste ungestörte Nacht','Schon kleine Mengen Alkohol verkürzen den REM-Schlaf. Ohne Alkohol fällt diese Störung weg.','sleep'],
-[14*D,'2 Wochen','Das Gehirn erholt sich','Bei alkoholabhängigen Menschen nahm die graue Substanz nach zwei Wochen Abstinenz teilweise wieder zu.','brain'],
-[21*D,'2 bis 3 Wochen','Leberfett baut sich ab','Eine alkoholbedingte Fettleber kann sich in zwei bis drei Wochen vollständig zurückbilden.','liver'],
-[30*D,'1 Monat','Blutdruck und Stoffwechsel verbessern sich','Studie mit 94 Personen: Blutdruck rund 6 %, Insulinresistenz 26 % und Gewicht 1,5 % niedriger.','month'],
-[31*D,'31 Tage','Mehr Energie, besserer Schlaf','Nach einem Dry January schliefen 71 % besser und 67 % hatten mehr Energie (Selbstauskunft).','dry'],
-[90*D,'Einige Monate bis Jahre','Weniger DNA-Schäden','Bei langjährig starkem Konsum gehen Schäden in Blutzellen nach dem Aufhören zurück.','iarc'],
-[5*Y,'5 bis 9 Jahre','Mundhöhlenkrebs: 34 % weniger Risiko','Verglichen mit Menschen, die weiter trinken.','iarc2'],
-[10*Y,'10 bis 19 Jahre','Mundhöhlenkrebs: 55 % weniger Risiko','Der Schutz wächst mit jedem Jahr weiter.','iarc2'],
-[15*Y,'15 Jahre','Speiseröhrenkrebs: 65 % weniger Risiko','Verglichen mit Menschen, die weiter trinken.','iarc2']]};
+[D,'Die erste Nacht','Weniger Einfluss auf den Schlaf','Schon kleine Mengen Alkohol können den REM-Schlaf verkürzen. Ohne Alkohol entfällt dieser Einfluss. Bis du besser schläfst, kann es länger dauern.','sleep'],
+[14*D,'Nach 2 Wochen','Erste Veränderungen im Gehirn','In einer Studie mit alkoholabhängigen Menschen nahm das Volumen der grauen Substanz in einigen Hirnregionen wieder zu.','brain'],
+[21*D,'Nach 2 bis 3 Wochen','Die Leber kann Fett abbauen','Bei einer einfachen alkoholbedingten Fettleber können sich die Fetteinlagerungen in dieser Zeit zurückbilden.','liver'],
+[30*D,'Nach einem Monat','Blutdruck und Stoffwechsel','Bei 94 Personen, die einen Monat pausierten, sanken im Mittel der Blutdruck und die Insulinresistenz.','month'],
+[31*D,'Nach 31 Tagen','Mehr Energie im Alltag','Nach einem alkoholfreien Januar berichteten viele Teilnehmende, dass sie besser schliefen und sich tagsüber energiegeladener fühlten.','dry'],
+[90*D,'Über Monate bis Jahre','Weniger Schäden an der DNA','Nach langjährigem starkem Konsum können Schäden am Erbgut von Blutzellen allmählich zurückgehen.','iarc'],
+[5*Y,'Nach 5 bis 15 Jahren','Geringeres Risiko für Speiseröhrenkrebs','In einer Auswertung von vier Studien lag das relative Risiko etwa 15 % niedriger als bei Menschen, die weiter Alkohol tranken.','iarc2'],
+[15*Y,'Ab 15 Jahren','Das Risiko kann weiter sinken','In derselben Auswertung lag das relative Risiko für Speiseröhrenkrebs bei Menschen mit mindestens 15 Jahren ohne Alkohol um etwa 65 % niedriger als bei weiterem Konsum.','iarc2'],
+[20*Y,'Ab 20 Jahren','Geringeres Risiko für Mundhöhlenkrebs','Eine internationale Auswertung fand ein rund 55 % niedrigeres relatives Risiko als bei Menschen, die weiter Alkohol tranken.','iarc2']]};
+const trainingSteps=[
+  [0,'Ab dem ersten Satz','Brust und Arme arbeiten zusammen','Beim Hochdrücken arbeiten Brustmuskeln und Trizeps. Wenn du den Bauch anspannst und den Körper gerade hältst, stabilisiert dein Rumpf die Bewegung.','form'],
+  [0,'Nach 4 Wochen','Kraft und Bewegungskontrolle','In einer kleinen Studie trainierten die Teilnehmer dreimal pro Woche mit zunehmend schwierigeren Varianten. Danach schafften sie anspruchsvollere Liegestütze und drückten beim Bankdrücken mehr Gewicht.','progression'],
+  [0,'Nach 8 Wochen','Die Muskeln können wachsen','In einer Studie mit 18 jungen Männern trainierte eine Gruppe zweimal pro Woche Liegestütze. Bei ihr nahm die Muskeldicke an Brust und Trizeps zu.','kik'],
+  [0,'Auf Dauer','Den ganzen Körper kräftigen','Liegestütze sind ein Teil davon. Ergänze zum Beispiel Kniebeugen und Rudern, damit du auch Beine und Rücken trainierst. Die CDC empfiehlt Erwachsenen Krafttraining für alle großen Muskelgruppen an mindestens zwei Tagen pro Woche.','strength']
+];
 const SRC={
 who:['WHO','Health benefits of smoking cessation','https://www.who.int/news-room/q-a-detail/health-benefits-of-smoking-cessation'],
 nhs:['NHS','Better Health: Quit smoking','https://www.nhs.uk/better-health/quit-smoking/'],
@@ -568,13 +687,17 @@ coch:['Cochrane 2019','Schrittweise oder auf einmal aufhören','https://www.coch
 one:['UCL 2018','Eine Zigarette am Tag und Herzrisiko, BMJ','https://www.ucl.ac.uk/news/news-articles/0118/240118-smoking-cardiovascular'],
 crav:['NHS','Auslöser und Verlangen','https://www.nhs.uk/better-health/quit-smoking/staying-smoke-free/understand-your-smoking-triggers-and-cravings/'],
 ryo:['Edwards 2014','Selbst gedrehte Zigaretten, BMJ (Bericht)','https://medicalxpress.com/news/2014-02-roll-your-owns-natural-tailor-made-cigarettes.pdf'],
-sleep:['Gardiner 2025','Alkohol und Schlaf, Metaanalyse','https://research.monash.edu/en/publications/the-effect-of-alcohol-on-subsequent-sleep-in-healthy-adults-a-sys/'],
+sleep:['Gardiner 2025','Alkohol und Schlaf, Metaanalyse','https://pubmed.ncbi.nlm.nih.gov/39631226/'],
 brain:['van Eijk 2013','Hirnvolumen in den ersten 14 Tagen','https://pubmed.ncbi.nlm.nih.gov/23072363/'],
 liver:['Thomes 2021','Erholung der Leber, NIAAA','https://arcr.niaaa.nih.gov/media/671/download'],
-month:['Mehta 2018','Ein Monat ohne Alkohol, BMJ Open','https://pmc.ncbi.nlm.nih.gov/articles/PMC5942469'],
+month:['Mehta 2018','Ein Monat ohne Alkohol, BMJ Open','https://bmjopen.bmj.com/content/8/5/e020673.full'],
 dry:['Universität Sussex','Befragung zum Dry January','https://www.sussex.ac.uk/broadcast/read/47131'],
 iarc:['IARC','Handbook 20A: Weniger oder kein Alkohol','https://www.iarc.who.int/faq/iarc-handbooks-of-cancer-prevention-volume-20a-reduction-or-cessation-of-alcohol-consumption'],
-iarc2:['IARC, Bericht STAT','Krebsrisiko nach Jahren ohne Alkohol','https://www.statnews.com/2023/12/27/reducing-alcohol-intake-lowers-cancer-risk/'],
+withdrawal:['NHS','Alkoholabhängigkeit und Entzug','https://www.nhs.uk/conditions/alcohol-use-disorder/'],
+iarc2:['IARC 2024','Langzeitdaten zu Mundhöhle und Speiseröhre, Kapitel 4.2','https://www.ncbi.nlm.nih.gov/books/NBK624843/'],
+form:['Mayo Clinic','Liegestütze und Körperspannung','https://www.mayoclinic.org/healthy-lifestyle/fitness/multimedia/modified-pushup/vid-20084674'],
+progression:['Kotarsky 2018','Vier Wochen mit steigender Schwierigkeit','https://pubmed.ncbi.nlm.nih.gov/29466268/'],
+strength:['CDC','Krafttraining für Erwachsene','https://www.cdc.gov/physical-activity-basics/adding-adults/what-counts.html'],
 bp:['Roerecke 2017','Blutdruck und weniger Alkohol, Lancet Public Health','https://pmc.ncbi.nlm.nih.gov/articles/PMC6118407'],
 whoa:['WHO Europa 2023','Keine sichere Menge Alkohol','https://www.who.int/europe/news/item/04-01-2023-no-level-of-alcohol-consumption-is-safe-for-our-health'],
 yang:['Yang 2019','Liegestütze und Herzereignisse, JAMA Network Open','https://pmc.ncbi.nlm.nih.gov/articles/PMC6484614'],
@@ -661,7 +784,7 @@ function cache(){
   if(!secret)return;
   const text=snapshot(),banner=$('#saveWarning');
   writes=writes.then(()=>persist(text)).then(()=>{
-    stored=true;banner.hidden=true
+    stored=true;banner.hidden=true;signalWidget()
   }).catch(()=>{
     stored=false;banner.hidden=false;
     banner.textContent='Nicht gespeichert. Speicher voll, Daten gelöscht oder andere Sitzung aktiv. Jetzt Datei sichern!'
@@ -710,7 +833,7 @@ function resume(){
   if(document.hidden)return;
   if(active&&expired(Date.now()))return lockApp();
   hiddenAt=null;if(!locking)cover(false);
-  if(active)refresh()
+  if(active){refresh();signalWidget()}
 }
 document.addEventListener('visibilitychange',()=>document.hidden?background():resume());
 addEventListener('pagehide',background);addEventListener('pageshow',resume);
@@ -724,6 +847,10 @@ for(const event of ['pointerdown','keydown','input','wheel','touchstart','click'
 setInterval(()=>{if(active&&expired(Date.now()))lockApp()},1000);
 function unlockScreen(){
   const root=$('#app');
+  if(location.search==='?widget=14'){
+    root.innerHTML='<main class="home fm" style="padding-bottom:32px">'+SHEETS.widgetSetup(true)+'</main>';
+    return
+  }
   let old;
   try{
     if(!crypto.subtle)throw Error();
@@ -731,9 +858,12 @@ function unlockScreen(){
     old=emergency?[]:oldKeys.filter(k=>localStorage.getItem(k)!==null)
   }catch{root.textContent='Klar braucht HTTPS und Zugriff auf den lokalen Browserspeicher.';return}
   const create=!emergency&&lastRaw===null,migrate=old.length;
-  root.innerHTML=`<main class="home ob"><form class="fm" id="unlock" method="post" autocomplete="on" style="display:grid;align-content:start;gap:14px;padding-top:3vh">
+  root.innerHTML=`<main class="home ob">
+    <button type="button" class="sec" id="lockedUpdate" hidden>Update bereit · Neu laden</button>
+    <form class="fm" id="unlock" method="post" autocomplete="on" style="display:grid;align-content:start;gap:14px;padding-top:3vh">
     <div class="lake" data-tab="alkohol">${scene('alkohol',0)}<strong>Klar</strong></div>
     <h1>${create?'Einmal einrichten':'Willkommen zurück'}</h1>
+    ${deviceView?'<p class="sm mut">Scriptable · Eigener Speicher auf diesem iPhone. Der Abgleich startet nach dem Entsperren und Einrichten.</p>':''}
     <p>${create?'Deine Daten werden in diesem Browser verschlüsselt. Wähle ein eigenes langes Passwort. Ohne Passwort gibt es keine Wiederherstellung.':'Entsperre deine Einträge mit deinem Passwort.'}</p>
     ${migrate?'<p>Unverschlüsselte Klar-Daten gefunden. Beim Fortfahren werden sie zusammengeführt und nach erfolgreicher Prüfung durch die verschlüsselte Fassung ersetzt. Schließe vorher andere Klar-Tabs.</p>':''}
     <input type="text" name="username" autocomplete="username" value="Klar" hidden>
@@ -745,6 +875,8 @@ function unlockScreen(){
     <details class="sm mut"><summary>Wie nutze ich Face ID?</summary><p>Hinterlege dein Passwort für diese Website unter dem Namen „Klar“ in der iPhone-App „Passwörter“. Beim Entsperren tippst du ins Passwortfeld und wählst den Eintrag aus. Bestätige mit Face ID oder Gerätecode und tippe auf „Entsperren“.</p><p style="margin-top:8px">Bei aktiviertem iCloud-Schlüsselbund wird das Passwort synchronisiert. Bewahre es auch für deine Sicherungen auf.</p></details>
     ${create?'<p class="sm mut">Schon eine Datei? Richte zuerst ein lokales Passwort ein und wähle danach „Ich habe schon eine Sicherung“. Vor dem Löschen der Browserdaten immer eine aktuelle Datei sichern.</p>':''}
     </form></main>`;
+  updateControls();
+  $('#lockedUpdate').onclick=applyUpdate;
   $('#unlock').onsubmit=async e=>{
     e.preventDefault();e.stopPropagation();
     const button=$('#unlock button'),problem=$('#problem'),pw=$('#pass').value;
@@ -784,6 +916,9 @@ function unlockScreen(){
         if(damaged||(!create&&migrate)||old.some(k=>!k.startsWith('tracker.app.'))){
           (extras.recovery??=[]).push(Object.fromEntries(original))
         }
+        // Nur eine echte Ersteinrichtung erhält die Frage. Updates und
+        // Migrationen behalten die bisherige Auswertung und alle Zeitpunkte.
+        if(create&&!migrate)extras.askFirstDay=true;
         const text=snapshot(),raw=await seal(text);
         if(JSON.stringify((await openVault(JSON.parse(raw),pw)).data)!==text)throw Error();
         if(localStorage.getItem(vaultName)!==lastRaw||oldKeys.some(k=>localStorage.getItem(k)!==(original.get(k)??null)))throw Error();
@@ -808,8 +943,16 @@ function unlockScreen(){
 
 const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
 const cfg=k=>S.c[k]&&!S.c[k].x?S.c[k]:null;
+// Lokale Kalendertage statt einer Wartefrist von 24 Stunden (Sommerzeit).
+const firstDay=()=>extras.firstDay||'';
+const boundary=()=>firstDay()?+new Date(firstDay()+'T00:00'):0;
+const allowedDay=t=>!firstDay()||key(t)>=firstDay();
+const waiting=()=>!allowedDay(Date.now());
+const startLabel=()=>dstr(boundary(),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const hintStart=()=>toast('Einträge sind erst ab '+startLabel()+' möglich.');
+const inPeriod=e=>!firstDay()||(e.date||key(e.t))>=firstDay();
 /* Listen je Bereich, zwischengespeichert bis zur nächsten Änderung */
-const list=k=>L$[k]??=Object.entries(S.e).filter(([,e])=>e.k===k&&!e.x).map(([id,e])=>({id,...e})).sort((a,b)=>a.t-b.t);
+const list=k=>L$[k]??=Object.entries(S.e).filter(([,e])=>e.k===k&&!e.x&&inPeriod(e)).map(([id,e])=>({id,...e})).sort((a,b)=>a.t-b.t);
 const packs=()=>cfg('rauchen')?.unit==='st',mods=()=>cfg('app')?.mods||MODS.map(m=>m[0]);
 const amt=(v,d=1)=>packs()?nf(v,1)+(v===1?' Zigarette':' Zigaretten'):nf(v,d)+' g';
 const val=e=>e.k==='rauchen'?packs()?1:e.g:e.k==='alkohol'?drinkOf(e)[2]:e.n;
@@ -817,11 +960,13 @@ const val=e=>e.k==='rauchen'?packs()?1:e.g:e.k==='alkohol'?drinkOf(e)[2]:e.n;
 const zeroId=(k,t)=>'frei-'+k+'-'+key(t);
 const zeroLabel=k=>({rauchen:'Rauchfrei',alkohol:'Alkoholfrei',liegestuetze:'Ruhetag'})[k];
 function isZero(k,t){
+  if(!allowedDay(t))return false;
   const z=S.e[zeroId(k,t)];
   return !!z&&!z.x&&!byDay(k)[key(t)]
 }
 const known=(k,t)=>!!byDay(k)[key(t)]||isZero(k,t);
 function setZero(k,t,on){
+  if(!allowedDay(t)||waiting())return;
   if(on&&byDay(k)[key(t)])return;
   const id=zeroId(k,t);
   if(!on&&(!S.e[id]||S.e[id].x))return;
@@ -843,6 +988,7 @@ function recorded(k){
   return {days:new Set(l.map(e=>key(e.t))).size+freeDays(k),l}
 }
 function put(o){
+  if(waiting()||!allowedDay(o.t)){hintStart();return null}
   const wasZero=isZero(o.k,o.t);
   setZero(o.k,o.t,false);const id=uid();S.e[id]={...o,u:Date.now()};changed();
   return {id,undo:()=>{S.e[id]={...S.e[id],x:1,u:Date.now()};L$={};
@@ -866,10 +1012,10 @@ function legacy(get){
   for(const k of Object.keys(l).filter(isK))l[k].forEach((s,i)=>{const[h,m]=String(s.t||'12:00').split(':').map(Number);e['p'+k+'-'+i]={k:'liegestuetze',t:noon(k)-12*H+(h||0)*H+(m||0)*MIN,n:s.n,u}});
   return{e,c}}
 /* ---------- Berechnungen ---------- */
-function clock(k){const c=cfg(k);if(!c)return null;const l=list(k).filter(e=>e.t>=c.start);
-  const last=Math.max(c.start,...l.map(e=>e.t)),now=Date.now();let best=0,p=c.start;
+function clock(k){const c=cfg(k);if(!c)return null;const start=Math.max(boundary(),c.start),l=list(k).filter(e=>e.t>=start);
+  const last=Math.max(start,...l.map(e=>e.t)),now=Date.now();let best=0,p=start;
   for(const e of l){best=Math.max(best,e.t-p);p=e.t}
-  return{since:last,ms:Math.max(0,now-last),best:Math.max(best,now-last),l,days:Math.max(0,now-c.start)/D}}
+  return{since:last,ms:Math.max(0,now-last),best:Math.max(best,now-last),l,days:Math.max(0,now-start)/D}}
 const byDay=k=>{if(L$['d'+k])return L$['d'+k];const m={};for(const e of list(k)){const d=key(e.t);(m[d]??=[]).push(e)}return L$['d'+k]=m};
 function dur(ms){if(ms<H)return pl(Math.max(1,Math.ceil(ms/MIN)),'Minute','Minuten');if(ms<2*D)return pl(Math.ceil(ms/H),'Stunde','Stunden');if(ms<90*D)return pl(Math.ceil(ms/D),'Tag','Tage');if(ms<2*Y)return pl(Math.round(ms/(30.44*D)),'Monat','Monate');return nf(ms/Y,1)+' Jahre'}
 const short=ms=>ms<H?Math.floor(ms/MIN)+' Min.':ms<2*D?Math.floor(ms/H)+' Std.':Math.floor(ms/D)+' Tage';
@@ -879,7 +1025,12 @@ const hm=ms=>{const m=Math.round(ms/MIN);return m<60?m+' Min.':Math.floor(m/60)+
 const isLess=(k='rauchen')=>cfg(k)?.mode==='less',less=()=>(tab==='rauchen'||tab==='alkohol')&&isLess(tab);
 const ago=ms=>ms<MIN?'gerade eben':'vor '+(ms<2*D?hm(ms):Math.floor(ms/D)+' Tagen');
 const monday=t=>day(t,-((new Date(t).getDay()+6)%7));
-const free1=c=>c.start===day(c.start)?c.start:day(c.start,1); /* erster Tag, der frei sein kann */
+function free1(c){
+  // Ein ausdrücklich bestätigter Tagesbeginn zählt als ganzer Tag. Der
+  // Abstinenz-Timer startet trotzdem erst zur tatsächlichen Startzeit.
+  if(firstDay()&&key(c.start)===firstDay())return boundary();
+  return Math.max(boundary(),c.start===day(c.start)?c.start:day(c.start,1))
+}
 const real=e=>!/^r\d{4}-/.test(e.id); /* alte Einträge ohne echte Uhrzeit */
 function reduce(k='rauchen'){
   const c=cfg(k),now=Date.now(),td=day(now),first=since(k),bd=byDay(k),base=k==='alkohol'?c.n*drinks()[c.drink][2]/7:c.pouch/c.lasts,g=t=>(bd[key(t)]||[]).reduce((a,e)=>a+val(e),0);
@@ -887,7 +1038,7 @@ function reduce(k='rauchen'){
   const priorWeek=w=>counted(k,Math.max(first,day(w,-7)),w)>=3?avg(day(w,-7),w):null;
   const memo={},target=w=>memo[w]??=(p=>{const x=Math.min(p??base,base)*(1-c.step/100);return k==='rauchen'&&packs()?Math.floor(x+1e-6):k==='alkohol'?Math.max(x,drinks()[c.drink][2]/7):x})(priorWeek(w));
   /* Alkohol zählt pro Woche; eine angebrochene erste Woche bekommt nur ihren Anteil */
-  const week=w=>{let s=0;for(let i=0;i<7;i++)s+=g(day(w,i));return s},budget=w=>target(w)*Math.max(1,Math.min(7,Math.round((day(w,7)-Math.max(w,day(c.start)))/D)));
+  const week=w=>{let s=0;for(let i=0;i<7;i++)s+=g(day(w,i));return s},budget=w=>target(w)*Math.max(1,Math.min(7,Math.round((day(w,7)-Math.max(w,day(c.start),boundary()))/D)));
   const l=k==='alkohol'?[]:list(k).filter(e=>e.t>=c.start&&real(e)),shift=t=>key(t-4*H);
   const gap=(a,b)=>{let s=0,n=0;for(let i=1;i<l.length;i++)if(l[i].t>=a&&l[i].t<b&&shift(l[i].t)===shift(l[i-1].t)){s+=l[i].t-l[i-1].t;n++}return n?s/n:null};
   const w=monday(now),a7=avg(day(td,-7),td);
@@ -952,7 +1103,7 @@ function drawBars(){
     if(p.v)g+=`<path fill="var(${k==='liegestuetze'?'--acc':'--two'})" d="M${x0} ${y(0)}V${Math.min(y(0),y(p.v)+Math.min(5,w/2))}q0 -${Math.min(5,w/2)} ${Math.min(5,w/2)} -${Math.min(5,w/2)}h${w-2*Math.min(5,w/2)}q${Math.min(5,w/2)} 0 ${Math.min(5,w/2)} ${Math.min(5,w/2)}V${y(0)}z"/>`;
     else if(free)g+=`<circle cx="${x+bw/2}" cy="${y(0)-6}" r="${Math.min(4,bw*.35)}" fill="var(--acc)"/>`;
     if(p.l)g+=`<text x="${Math.min(W-14,x+bw/2)}" y="${Hh-4}" text-anchor="middle">${p.l}</text>`;
-    g+=`<rect data-day="${p.wk?'':p.t}" x="${x}" y="0" width="${bw}" height="${Hh}" fill="transparent"><title>${dstr(p.t)}: ${nf(p.v,1)}</title></rect>`});
+    g+=`<rect data-day="${p.wk||!allowedDay(p.t)?'':p.t}" x="${x}" y="0" width="${bw}" height="${Hh}" fill="transparent"><title>${dstr(p.t)}: ${!p.wk&&!allowedDay(p.t)?'vor dem Start':nf(p.v,1)}</title></rect>`});
   if(base)g+=`<path d="M${L} ${y(base)}H${W}" stroke="var(--ink)" stroke-width="1.500" stroke-dasharray="4 5"/><text x="${W}" y="${y(base)-7}" text-anchor="end" style="fill:var(--ink)">${k==='alkohol'&&r!=='w'?'Grenze':'früher'} ${k==='rauchen'?packs()?nf(base,1):nf(base,1)+' g':nf(base,1)+' g'}</text>`;
   f.innerHTML=`<svg role="img" aria-label="Balkendiagramm">${g}</svg>`}
 function drawRisk(){
@@ -966,7 +1117,7 @@ function drawRisk(){
   if(yr>.15)g+=`<path d="M${x(yr)} ${y(100)}V${y(0)}" stroke="var(--ink)" stroke-width="2"/><text x="${x(yr)+5}" y="${y(0)-6}" style="fill:var(--ink);font-weight:700">du</text>`;
   f.innerHTML=`<svg role="img" aria-label="Risiko für Herzkrankheit und Lungenkrebs nach Jahren ohne Rauchen">${g}</svg>`}
 function zeroControls(k,t){
-  if(byDay(k)[key(t)]||t<(since(k)??day(Date.now())))return '';
+  if(!allowedDay(t)||byDay(k)[key(t)]||t<(since(k)??day(Date.now())))return '';
   const active=isZero(k,t);
   return `<div class="zeroRow"><span class="sm mut">${t===day(Date.now())?'Heute':dstr(t,{day:'numeric',month:'short'})}</span>
     <button type="button" data-zero="${t}" aria-pressed="${active}">${active?'✓ ':''}${zeroLabel(k)}</button></div>`
@@ -982,6 +1133,7 @@ function calendar(R){
   const bd=byDay(k),c=cfg(k),n=new Date(a.getFullYear(),a.getMonth()+1,0).getDate(),lead=(a.getDay()+6)%7;
   const mx=Math.max(1,...Object.values(bd).map(d=>d.reduce((s,e)=>s+val(e),0)));let free=0,b='';
   for(let i=1;i<=n;i++){const t=+new Date(a.getFullYear(),a.getMonth(),i),es=bd[key(t)],v=es?es.reduce((s,e)=>s+val(e),0):0,fut=t>now;let cl='';
+    if(!allowedDay(t)){b+=`<button type="button" disabled class="f" aria-label="${dstr(t)}, vor dem Start">${i}</button>`;continue}
     if(fut)cl='f';else{cl=mark(k,t,v,c,R,mx);if(k!=='liegestuetze'&&cl==='g')free++}
     if(k==='liegestuetze'&&v)free++;
     b+=`<button type="button" class="${cl}${key(t)===key(now)?' t':''}" ${fut?'disabled':`data-day="${t}"`} aria-label="${dstr(t)}${v?', '+nf(v,1):isZero(k,t)?', '+zeroLabel(k):fut?'':', offen'}">${i}</button>`}
@@ -998,6 +1150,8 @@ let lastMin=0;
 function tick(){
   if(!active)return;
   if(onb)return;
+  if(waiting()!==!!$('#pendingStart')){render();signalWidget();return}
+  if(waiting())return;
   if(tab==='heute'){const m=Math.floor(Date.now()/MIN);if(m!==lastMin){lastMin=m;render()}return}
   if(tab==='liegestuetze')return restTick();
   if(sheet?.id==='crave')breathe();
@@ -1011,9 +1165,26 @@ function nextFill(){lastMin=Math.floor(Date.now()/MIN);if(!MS[tab]||less())retur
   $('#nb').style.width=Math.max(2,(ms-a)/(M[i][0]-a)*100)+'%';$('#nl').textContent=q?'noch '+dur(M[i][0]-ms):'startet mit der Einrichtung';
   $('#nr').textContent=q?(M[i][0]-ms<2*D?dstr(q.since+M[i][0],{weekday:'short'})+', '+time(q.since+M[i][0])+' Uhr':dstr(q.since+M[i][0],{day:'numeric',month:'short',year:'numeric'})):''}
 const steps=(M,done)=>`<ol class="steps">${M.map((x,j)=>`<li class="${j<done?'ok':j===done?'now':''}"><span class="sm mut">${x[1]}</span><b>${x[2]}</b><span class="sm">${x[3]}</span> <span class="src">${src(x[4])}</span></li>`).join('')}</ol>`;
+function alcoholOverview(){
+  const td=day(Date.now()),days=Array.from({length:28},(_,i)=>day(td,-i));
+  const confirmed=days.filter(t=>isZero('alkohol',t)).length;
+  return `<section><details id="d-alcohol"><summary>Was sich ohne Alkohol verbessern kann</summary>
+    <div class="next" style="margin-bottom:18px"><b>${pl(confirmed,'alkoholfreier Tag','alkoholfreie Tage')} bestätigt</b><p class="sm">In den letzten 28 Tagen einschließlich heute. Tage ohne Eintrag bleiben offen.</p></div>
+    <p class="sm mut" style="margin-bottom:16px">Die Zeitangaben beziehen sich auf durchgehenden Verzicht. Sie zeigen, was Forschende bei Gruppen beobachtet haben. Dein Verlauf kann davon abweichen.</p>
+    ${steps(MS.alkohol,-1)}</details></section>`
+}
+function trainingOverview(l,td){
+  const recent=l.filter(e=>e.t>=day(td,-27)&&e.t<day(td,1));
+  const n=new Set(recent.map(e=>key(e.t))).size;
+  return `<section><details id="d-training"><summary>Was sich mit Liegestützen verbessern kann</summary>
+    <div class="next" style="margin-bottom:18px"><b>${pl(n,'Trainingstag','Trainingstage')} in den letzten 4 Wochen</b>
+    <p class="sm">${recent.length?pl(recent.reduce((s,e)=>s+e.n,0),'Wiederholung','Wiederholungen')+' in '+pl(recent.length,'Satz','Sätzen'):'Dein erster Satz zählt als Trainingstag.'}</p></div>
+    <p class="sm mut" style="margin-bottom:16px">Die Beispiele stammen aus unterschiedlichen Trainingsprogrammen. Vergleiche deine Sätze am besten bei gleicher Technik und gleicher Variante.</p>
+    ${steps(trainingSteps,-1)}</details></section>`
+}
 function goals(){const q=clock(tab),M=MS[tab],ms=q?q.ms:0,i=M.findIndex(x=>x[0]>ms),m=M[i],done=i<0?M.length:i;
   return`<section><h2>${m?'Nächste Etappe':'Alle Etappen'}</h2><div id="nx" data-i="${m?m[0]:'x'}">${m?`<div class="next"><p class="sm mut">${m[1]}</p><h3>${m[2]}</h3><p>${m[3]}</p><div class="bar"><i id="nb"></i></div><div class="row sm"><b id="nl"></b><span id="nr"></span></div></div>`:''}</div>
-  <details id="d-${tab}"><summary>Alle Etappen (${done} von ${M.length} erreicht)</summary>${steps(M,done)}<p class="sm mut">Die Zeit läuft ab Start oder letztem Eintrag. Offene Tage bestätigen keinen Verzicht. Durchschnittswerte aus Studien. Bei Zeitspannen zählt der Beginn. Dein Körper kann schneller oder langsamer sein.</p></details></section>`}
+  ${tab==='alkohol'?'<p class="sm mut">Zeit seit Start oder letztem Eintrag. Die Etappen sind Richtwerte. Offene Tage bestätigen keinen Verzicht.</p>':`<details id="d-${tab}"><summary>Alle Etappen (${done} von ${M.length} erreicht)</summary>${steps(M,done)}<p class="sm mut">Die Zeit läuft ab Start oder letztem Eintrag. Offene Tage bestätigen keinen Verzicht. Durchschnittswerte aus Studien. Bei Zeitspannen zählt der Beginn. Dein Körper kann schneller oder langsamer sein.</p></details>`}</section>`}
 const chart=(t,o,note)=>`<section><div class="hd"><h2>${t}</h2><div class="seg" role="group" aria-label="Zeitraum">${o.map(([v,l])=>`<button type="button" data-r="${v}" aria-pressed="${range[tab]===v}">${l}</button>`).join('')}</div></div><div class="fig" id="bars"></div>${note||''}</section>`;
 const kpi=a=>`<section class="kpi">${a.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</section>`;
 const sources=ks=>`<details id="q-${tab}"><summary>Quellen</summary><div class="srcs sm">${ks.map(k=>`<p style="margin-bottom:10px">${src(k)}: ${SRC[k][1]}</p>`).join('')}</div></details>`;
@@ -1108,7 +1279,8 @@ function news(){let o='';const r=reached();seen??=lsGet('tracker.app.seen');if(!
   if(backupDue())o+=`<div class="reminder"><span>Lokale Datei sichern</span><button type="button" data-do="export">Sichern</button><button type="button" class="mut" data-do="later">Später</button></div>`;
   return o}
 /* Nur in der eigenständigen Fassung, solange sie noch im Browser statt vom Startbildschirm läuft */
-const inBrowser=!!$('link[rel=manifest]')&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches;
+const deviceView=location.search==='?app=scriptable'&&window.top===window;
+const inBrowser=!deviceView&&!!$('link[rel=manifest]')&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches;
 const installHint=()=>inBrowser&&/iPhone|iPad|iPod/.test(navigator.userAgent)?`<div class="rest" id="inst"><p style="font-weight:700">Erst installieren, dann eintragen</p><p class="sm" style="margin-top:2px">Tippe in Safari auf Teilen (eventuell unter „…“), dann auf „Zum Home-Bildschirm“, und öffne Klar von dort. Die installierte App hat ihren eigenen Speicher: Was du hier im Browser einträgst, fehlt dort.</p></div>`:'';
 /* Ab dem ersten Eintrag täglich an eine lokale Datei erinnern */
 function backupDue(){const now=Date.now(),b=lsGet('tracker.app.bak')||0;
@@ -1121,12 +1293,49 @@ function trophyList(){const G=trophies();if(!G.length)return'';const N=G.map(g=>
 /* ---------- Einrichtung beim ersten Start ---------- */
 let onb=null;
 const needOnb=()=>{const a=cfg('app');return a?!a.done:!Object.keys(S.c).some(k=>k!=='app'&&cfg(k))&&!Object.values(S.e).some(e=>!e.x)};
-const obSteps=()=>['wahl',...mods().filter(k=>k!=='liegestuetze'),'warum'];
+const obSteps=()=>['wahl',...mods().filter(k=>k!=='liegestuetze'),'warum',...(extras.askFirstDay?['beginn']:[])];
+function beginTracking(tomorrow){
+  if(!onb||obSteps()[onb.step]!=='beginn'||!extras.askFirstDay)return;
+  const now=Date.now(),start=day(now,tomorrow?1:0);
+  extras.firstDay=key(start);
+  delete extras.askFirstDay;
+  for(const k of ['rauchen','alkohol']){
+    const c=cfg(k);if(!c)continue;
+    c.start=tomorrow?start:now;c.u=now;
+    if(k==='alkohol'&&c.from&&c.from<start){
+      if(c.until<start)c.from=c.until=0;
+      else c.from=start
+    }
+  }
+  setApp({done:1});onb=null;tab='heute';
+  navigator.storage?.persist?.().catch(()=>{});
+  changed();scrollTo(0,0)
+}
+function pendingStart(){
+  return `<main class="home dashboard" id="pendingStart">
+    <div class="top"><div><h1>Klar</h1><p>${dstr(Date.now())}</p></div>
+    <button type="button" class="ico" data-do="lockNow" aria-label="Jetzt sperren">${lockIcon}</button></div>
+    <div class="lake" data-tab="alkohol" style="margin-bottom:20px">${scene('alkohol',0)}<strong>Bis morgen</strong></div>
+    <h2>Dein erster Tag</h2><div class="next"><h3>${startLabel()}</h3>
+    <p>Ab 00:00 Uhr Ortszeit kannst du Einträge machen. Die Erfassung startet automatisch.</p></div>
+    <p style="margin-top:18px">Heute bleibt aus der Statistik heraus. Du brauchst nichts nachzutragen.</p>
+    <button type="button" class="sec" data-do="export">Einstellungen verschlüsselt sichern</button></main>`
+}
 function onboarding(){const st=obSteps(),i=Math.min(onb.step,st.length-1),k=st[i],on=mods();let b='';
+  if(k==='beginn')return `<main class="home ob" id="ob" data-tab="heute">
+    <div class="stp" aria-label="Letzter Schritt">${st.map(()=>'<i class="on"></i>').join('')}</div>
+    <div class="lake" data-tab="alkohol" style="margin:18px 0 8px">${scene('alkohol',0)}<strong>Dein Start</strong></div>
+    <h1>Startest du gerade deinen Tag?</h1>
+    <p>Beginne mit einem ganzen Tag. So stimmen deine Durchschnittswerte und die Uhrzeiten deiner Einträge.</p>
+    <button type="button" class="cta" style="margin-top:24px" data-begin="today">Ja, jetzt starten</button>
+    <p class="sm mut" style="margin:8px 0 16px">Trage ab jetzt jedes Ereignis dann ein, wenn es passiert.</p>
+    <button type="button" class="sec" data-begin="tomorrow">Nein, morgen starten</button>
+    <p class="sm mut" style="margin-top:8px">Heute bleibt ungewertet. Alle Bereiche und das verbundene Widget starten am nächsten Tag um 00:00 Uhr.</p>
+    <div class="foot"><button type="button" class="sec" data-do="obback">Zurück</button></div></main>`;
   if(k==='wahl')b=`<h1>Willkommen bei Klar</h1><p style="margin-bottom:20px">Was möchtest du nutzen? Du kannst das später jederzeit ändern.</p>${installHint()}${MODS.map(([m,n,x])=>`<button type="button" class="pan pick" data-tab="${m}" data-mod="${m}" aria-pressed="${on.includes(m)}">${mini(m)}<span class="tx"><b>${n}</b>${x}</span><span class="ck"><svg class="i" viewBox="0 0 24 24" style="stroke-width:3"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></span></button>`).join('')}<button type="button" class="lnk" data-do="import">Ich habe schon eine Sicherung</button>`;
   else if(k==='warum')b=`<h1>Was treibt dich an?</h1><p>Deine Gründe siehst du auf der Startseite und wenn das Verlangen kommt.</p>${whyFields()}${on.some(m=>m!=='liegestuetze')?`<h2 style="margin:32px 0 0">Worauf sparst du?</h2>${saveFields()}`:''}`;
-  else b=`<h1>${MODS.find(m=>m[0]===k)[1]}</h1><p>Schätzwerte reichen. Du kannst alles später anpassen.</p>${FIELDS[k](cfg(k)||{})}`;
-  return`<main class="home ob" id="ob" data-tab="${k==='wahl'||k==='warum'?'heute':k}"><div class="stp" aria-label="Schritt ${i+1} von ${st.length}">${st.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div><form class="fm" novalidate>${b}<div class="foot">${i?'<button type="button" class="sec" data-do="obback">Zurück</button>':''}<button class="cta" data-save="ob">${k==='warum'?'Los geht’s':'Weiter'}</button></div></form></main>`}
+  else b=`<h1>${MODS.find(m=>m[0]===k)[1]}</h1><p>Deine bisherigen Gewohnheiten dienen nur zum Vergleich. Daraus entstehen keine Einträge für heute.</p>${FIELDS[k](cfg(k)||{})}`;
+  return`<main class="home ob" id="ob" data-tab="${k==='wahl'||k==='warum'?'heute':k}"><div class="stp" aria-label="Schritt ${i+1} von ${st.length}">${st.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div><form class="fm" novalidate>${b}<div class="foot">${i?'<button type="button" class="sec" data-do="obback">Zurück</button>':''}<button class="cta" data-save="ob">${i===st.length-1?'Los geht’s':'Weiter'}</button></div></form></main>`}
 const setApp=p=>{const a=cfg('app')||{done:1};S.c.app=cleanC('app',{mods:mods(),...a,...p,u:Date.now()})};
 const whyFields=()=>`<label for="wy">Deine Gründe, einer pro Zeile</label><textarea id="wy" rows="4" maxlength="500">${esc((cfg('app')?.why||[]).join('\n'))}</textarea><div class="chips">${WHYS.map(w=>`<button type="button" data-addwhy="${w}">${w}</button>`).join('')}</div>`;
 const saveFields=()=>{const g=cfg('app')?.goal;return`<div class="two">${fld('gn','Wunsch',esc(g?.n||''),'type="text" maxlength="40"')}${fld('ge','Betrag (€)',g?.e||'')}</div>`};
@@ -1201,11 +1410,11 @@ heute(){const now=Date.now(),td=day(now),on=mods(),has=k=>on.includes(k),cs=has(
   if(!act.length&&on.length===1&&has('liegestuetze'))return o+'<section><p>Trage oben deinen ersten Satz ein. Die Wochenübersicht folgt automatisch.</p></section></main>';
   if(!act.length)return o+'<section><h2>So startest du</h2><p>Tippe oben auf einen Bereich und richte ihn ein. Danach erscheinen hier dein Wochenrückblick und die Zusammenhänge.</p></section></main>';
   const days=[...Array(7)].map((_,i)=>day(td,i-6));
-  o+=`<section><h2>Deine letzten 7 Tage</h2><div class="wk"><span></span>${days.map(t=>`<span class="weekLabel">${dstr(t,{weekday:'short'}).replace('.','')}<br>${new Date(t).getDate()}</span>`).join('')}${act.map(([k,n])=>{const mx=Math.max(1,...Object.values(M[k]));return`<div data-tab="${k}"><a href="#${k}">${n}</a>${days.map(t=>{const v=M[k][key(t)]||0;return`<button type="button" data-week="${k}" data-date="${t}" aria-label="${n}, ${dstr(t)}, ${v?nf(v,1):isZero(k,t)?zeroLabel(k):'offen'}" class="${mark(k,t,v,cfg(k),k==='rauchen'?L?R:null:k==='alkohol'?A:null,mx)}" title="${dstr(t)}: ${known(k,t)?nf(v,1):'offen'}">${v?nf(v,v<10?1:0):isZero(k,t)?k==='liegestuetze'?'R':'✓':'·'}</button>`}).join('')}</div>`}).join('')}</div><p class="sm mut" style="margin-top:12px">${[cs||ca?'✓ Verzicht':'',has('liegestuetze')?'R Ruhetag':'','· Offen'].filter(Boolean).join(' &nbsp; ')}<br>${[cs?'Rauchen in '+(packs()?'Stück':'g'):'',ca?'Alkohol in g':''].filter(Boolean).join(' · ')}</p></section>`;
+  o+=`<section><h2>Deine letzten 7 Tage</h2><div class="wk"><span></span>${days.map(t=>`<span class="weekLabel">${dstr(t,{weekday:'short'}).replace('.','')}<br>${new Date(t).getDate()}</span>`).join('')}${act.map(([k,n])=>{const mx=Math.max(1,...Object.values(M[k]));return`<div data-tab="${k}"><a href="#${k}">${n}</a>${days.map(t=>{if(!allowedDay(t))return `<button type="button" disabled aria-label="${n}, ${dstr(t)}, vor dem Start">–</button>`;const v=M[k][key(t)]||0;return`<button type="button" data-week="${k}" data-date="${t}" aria-label="${n}, ${dstr(t)}, ${v?nf(v,1):isZero(k,t)?zeroLabel(k):'offen'}" class="${mark(k,t,v,cfg(k),k==='rauchen'?L?R:null:k==='alkohol'?A:null,mx)}" title="${dstr(t)}: ${known(k,t)?nf(v,1):'offen'}">${v?nf(v,v<10?1:0):isZero(k,t)?k==='liegestuetze'?'R':'✓':'·'}</button>`}).join('')}</div>`}).join('')}</div><p class="sm mut" style="margin-top:12px">${[cs||ca?'✓ Verzicht':'',has('liegestuetze')?'R Ruhetag':'','· Offen'].filter(Boolean).join(' &nbsp; ')}<br>${[cs?'Rauchen in '+(packs()?'Stück':'g'):'',ca?'Alkohol in g':''].filter(Boolean).join(' · ')}</p></section>`;
   const rows=act.map(([k,n,u,good])=>{const a=avgOf(M[k],k,day(td,-7),td),b=avgOf(M[k],k,day(td,-14),day(td,-7));if(a==null)return'';
     const hits=previousWeek(k).filter(t=>known(k,t)).length,prevHits=counted(k,Math.max(since(k),day(td,-14)),day(td,-7));
     const d=b==null||hits<3||prevHits<3?null:a-b,p=b?Math.round(Math.abs(d)/b*100):null,same=d!=null&&(Math.abs(d)<.05||p===0);
-    return`<div class="cmp"><span>${n}<span class="sm mut">${hits}/7 Tage erfasst · ${d==null?'Vergleich folgt':same?'gleich wie davor':(p==null?'':nf(p)+'\u00a0% ')+(d<0?'weniger':'mehr')+' als davor'+(d*good>0?', gut so':'')}</span></span><span style="text-align:right"><b>${nf(a,1)}</b><span class="sm mut">${u}</span></span></div>`}).join('');
+    return`<div class="cmp"><span>${n}<span class="sm mut">${hits}/${firstDay()?previousWeek(k).length:7} Tage erfasst · ${d==null?'Vergleich folgt':same?'gleich wie davor':(p==null?'':nf(p)+'\u00a0% ')+(d<0?'weniger':'mehr')+' als davor'+(d*good>0?', gut so':'')}</span></span><span style="text-align:right"><b>${nf(a,1)}</b><span class="sm mut">${u}</span></span></div>`}).join('');
   const eu=savedAll(),rs=cs?list('verlangen').filter(e=>e.t>=day(td,-6)).length:0;
   o+=`<section><h2>Wochenrückblick</h2>${rows?`<p class="sm mut">Schnitt je erfasstem Tag bis gestern. Vergleich ab drei erfassten Tagen pro Woche.</p>${rows}`:'<p class="mut">Noch keine erfassten vollen Tage in den letzten sieben Tagen.</p>'}${cs||ca?`<div class="cmp"><span>Geschätzt gespart<span class="sm mut">${missingPrice()?'Alkohol ohne vollständige Preise ausgenommen':'nur erfasste volle Tage'}</span></span><b>${missingPrice()&&!cs?'–':eur(eu)}</b></div>`:''}${rs?`<div class="cmp"><span>Verlangen widerstanden<span class="sm mut">in den letzten 7 Tagen</span></span><b>${rs}-mal</b></div>`:''}</section>`;
   if(cs){const bl=(k,a,b,t)=>{const l=has(k)&&link(k);if(!l)return'';if(Math.min(...l.n)<3)return`<p class="mut" style="margin-bottom:16px">${t}: Dafür braucht es je drei Tage ${a[0].toLowerCase()+a.slice(1)} und ${b[0].toLowerCase()+b.slice(1)}. Bisher sind es ${l.n[0]} und ${l.n[1]}.</p>`;
@@ -1232,32 +1441,37 @@ alkohol(){const c=cfg(tab),q=clock(tab),R=less()?reduce(tab):null;
     <button type="button" class="sec" data-open="catalog">Getränke &amp; Preise</button>
     ${missingPrice()?'<p class="sm mut" style="margin-top:8px">Ersparnis nur mit früherem Durchschnittspreis und Preisen für alle erfassten Getränke.</p>':''}</section>`
     +(R?alcGoal(R):chCard(c))+kpi([[missingPrice()?'–':eur(saved(tab)),'gespart'],[kc==null?'–':nf(kc),'kcal vermieden'],[short(q.best),'größte Eintragslücke']])+(R?'':goals())
-    +chart('Alkohol in Gramm',[['30','30 T'],['w','12 W']])+calendar(R)
-    +(R?`<section><details id="d-lessa"><summary>Was ohne Alkohol passiert</summary>${steps(MS.alkohol,-1)}</details></section>`:'')}
-  return o+`<section><h2>Gut zu wissen</h2>${fact('−5,5 mmHg','Weniger trinken senkt den Blutdruck','So stark sank der obere Wert bei Menschen mit sechs oder mehr Getränken am Tag, die ihre Menge etwa halbierten.','bp')}${fact('','Es gibt keine sichere Menge','Alkohol ist als krebserregend eingestuft, eine Schwelle ohne Risiko ist nicht bekannt.','whoa')}</section>
-  <section class="warn"><b>Bei täglichem, starkem Konsum</b><p>Nicht allein abrupt aufhören. Ein Entzug kann gefährlich werden und gehört in ärztliche Begleitung.</p></section>${sources(['sleep','brain','liver','month','dry','iarc','iarc2','bp','whoa'])}</main>`},
+    +chart('Alkohol in Gramm',[['30','30 T'],['w','12 W']])+calendar(R)}
+  return o+alcoholOverview()+`<section><h2>Gut zu wissen</h2>${fact('−5,5 mmHg','Weniger trinken senkt den Blutdruck','So stark sank der obere Wert bei Menschen mit sechs oder mehr Getränken am Tag, die ihre Menge etwa halbierten.','bp')}${fact('','Es gibt keine sichere Menge','Alkohol ist als krebserregend eingestuft, eine Schwelle ohne Risiko ist nicht bekannt.','whoa')}</section>
+  <section class="warn"><b>Bei täglichem, starkem Konsum</b><p>Nicht allein abrupt aufhören. Ein Entzug kann gefährlich werden und gehört in ärztliche Begleitung. ${src('withdrawal')}</p></section>${sources(['sleep','brain','liver','month','dry','iarc','iarc2','bp','whoa','withdrawal'])}</main>`},
 liegestuetze(){const l=list(tab),td=day(Date.now()),mo=day(td,-((new Date().getDay()+6)%7)),bd=byDay(tab),t=(bd[key(td)]||[]),sum=t.reduce((a,e)=>a+e.n,0),wk=l.filter(e=>e.t>=mo),best=Math.max(0,...l.map(e=>e.n)),wd=new Set(wk.map(e=>key(e.t))).size;
   const last=$('#cn')?.value||(l.length?l[l.length-1].n:12);
   return hero('Liegestütze',0,`<p class="sub">Heute</p><p class="big">${nf(sum)}</p><p class="sub">${trainingLine(sum,t.length)}</p>`)+`<main>${zeroControls(tab,td)}<section>${restHtml()}<div class="hd"><h2>Satz eintragen</h2><button type="button" class="lnk" data-day="${td}">${t.length?'Heute ansehen':'Nachtragen'}</button></div><div class="picks adds">${[5,10,15,20].map(n=>`<button type="button" data-push="${n}">+${n}</button>`).join('')}</div>
   <div class="free"><button type="button" data-st="-1" aria-label="Eins weniger">−</button><input id="cn" type="number" inputmode="numeric" min="1" max="2000" value="${last}" aria-label="Anzahl"><button type="button" data-st="1" aria-label="Eins mehr">+</button></div><button type="button" class="cta" data-push="cn">Eintragen</button>
   <div class="hd" style="margin:14px 0 0"><span class="sm" style="font-weight:600">Pause danach</span><div class="seg" role="group" aria-label="Pausenlänge">${[[0,'Aus'],[60,'1:00'],[90,'1:30'],[120,'2:00'],[180,'3:00']].map(([n,l])=>`<button type="button" data-len="${n}" aria-pressed="${pref.len===n}" style="padding:0 9px">${l}</button>`).join('')}</div></div>${pref.len?`<button type="button" class="lnk sm" data-do="snd" style="padding:0">Signalton: ${pref.snd?'an':'aus'}</button>`:''}</section>`
   +kpi([[nf(wk.reduce((a,e)=>a+e.n,0)),'diese Woche'],[nf(l.filter(e=>e.t>=day(td,-30)).reduce((a,e,i,x)=>a+e.n/x.length,0)),'Schnitt pro Satz'],[nf(l.reduce((a,e)=>a+e.n,0)),'insgesamt']])
-  +chart('Wiederholungen',[['7','7 T'],['30','30 T'],['w','12 W']])+progress(l)+`<section><h2>Was es deinem Körper bringt</h2>
+  +chart('Wiederholungen',[['7','7 T'],['30','30 T'],['w','12 W']])+progress(l)+calendar()+trainingOverview(l,td)+`<section><h2>Gut zu wissen</h2>
   ${fact('10 bis 20 %','Geringeres Sterberisiko','Wer 30 bis 60 Minuten pro Woche die Muskeln kräftigt, hat in Beobachtungsstudien auch seltener Herzkrankheiten, Krebs und Diabetes. Du warst diese Woche an '+pl(wd,'Tag','Tagen')+' aktiv.','momma')}
   ${fact('−4,6 mmHg','Niedrigerer Blutdruck','Um so viel sinkt im Schnitt der obere Wert durch dynamisches Krafttraining, der untere um 3 mmHg.','edw')}
-  ${fact('8 Wochen','Mehr Brust und Trizeps','Zwei Einheiten pro Woche mit je drei Sätzen bis zur Erschöpfung ließen die Muskeln ähnlich wachsen wie leichtes Bankdrücken. Kleine Studie mit 18 Männern.','kik')}
   ${fact('96 %','Weniger Herzereignisse','Feuerwehrmänner, die mehr als 40 Liegestütze am Stück schafften, hatten in zehn Jahren viel seltener Herzereignisse als jene mit weniger als 10. Das zeigt Fitness an und beweist keine Ursache.','yang')}
   <div class="scale" role="img" aria-label="Dein bester Satz: ${best}">${best?`<u style="left:${Math.min(92,Math.max(9,best/50*100))}%">Dein bester: ${best}</u>`:''}<em style="left:0">unter 10</em><em style="right:0">über 40</em></div></section>`
-  +calendar()+sources(['momma','edw','kik','yang'])+'</main>'}};
+  +sources(['form','progression','kik','strength','momma','edw','yang'])+'</main>'}};
 let ro;
 const refresh=()=>{if(!onb&&!dlg.open)render()}; /* nie in ein halb ausgefülltes Formular hinein */
 function render(){
   if(!active)return;
-  const N=$('nav');N.hidden=!!onb;
+  const N=$('nav');N.hidden=!!onb||waiting();
   if(onb){document.body.dataset.tab='heute';$('#app').innerHTML=onboarding();return}
-  if(tab!=='heute'&&!mods().includes(tab))tab='heute';
+  if(waiting()&&location.hash&&location.hash!=='#heute')history.replaceState(null,'','#heute');
+  if(waiting()||(tab!=='heute'&&!mods().includes(tab)))tab='heute';
   const open=$$('#app details[open]').map(d=>d.id),foc=document.activeElement?.id;document.body.dataset.tab=tab;
-  $('#app').innerHTML=PAGES[tab]();open.forEach(i=>{const d=document.getElementById(i);if(d)d.open=true});if(foc==='cn')$('#cn')?.focus();
+  $('#app').innerHTML=waiting()?pendingStart():PAGES[tab]();open.forEach(i=>{const d=document.getElementById(i);if(d)d.open=true});if(foc==='cn')$('#cn')?.focus();
+  if(deviceView&&tab==='heute'){
+    const status=document.createElement('p');status.id='deviceStatus';status.className='sm mut';
+    status.style.margin='0 0 14px';status.setAttribute('role','status');status.textContent=deviceStatus;
+    $('#app .top')?.after(status)
+  }
+  if(waiting()){ro?.disconnect();return}
   $$('nav a').forEach(a=>{a.hidden=a.hash!=='#heute'&&!mods().includes(a.hash.slice(1))});$$('nav a').forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   nextFill();tick();drawBars();drawRisk();lineChart();
   ro?.disconnect();ro=new ResizeObserver(()=>{drawBars();drawRisk();lineChart()});ro.observe($('#app main'))}
@@ -1275,19 +1489,84 @@ const period=c=>`<div class="two">${fld('ff1','Von (optional)',c.from?key(c.from
 const FIELDS={
 rauchen(c){const p=c.unit==='st',q=c.mode==='quit';return sel('fu','Was rauchst du?',c.unit||'g',[['g','Losen Tabak zum Drehen'],['st','Fertige Zigaretten aus der Packung']])+sel('fm','Dein Weg',c.mode||'less',[['less','Erst reduzieren, dann aufhören'],['quit','Ganz aufhören']])
   +`<div class="two" id="lessf" ${q?'hidden':''}>${sel('fw','Weniger pro Woche',c.step??10,STEP)}${fld('fq','Rauchstopp am (optional)',c.stop?key(c.stop):'','type="date"')}</div>`
-  +fld('fs','Letzte Zigarette vor dem Start',loc(c.start||Date.now()),dtA())+`<p class="sm mut" style="margin-top:6px">Ab dem ersten vollen Tag zählen erfasste Tage für deine Ersparnis.</p>
+  +trackingField(c,'Letzte Zigarette vor dem Start')+`<p class="sm mut" style="margin-top:6px">Ab dem ersten vollen Tag zählen erfasste Tage für deine Ersparnis.</p>
   <div id="ust" ${p?'':'hidden'}><div class="two">${fld('sp','Zigaretten pro Packung',p?c.pouch:20)}${fld('se','Preis pro Packung (€)',p?c.price:6.5)}</div>${fld('sd','Zigaretten pro Tag bisher',p?+(c.pouch/c.lasts).toFixed(1):15)}</div>
   <div id="ug" ${p?'hidden':''}><div class="two">${fld('fp','Beutelgröße (g)',p?30:c.pouch??30)}${fld('fe','Preis pro Beutel (€)',p?8.7:c.price??8.7)}${fld('fl','Ein Beutel reichte bisher (Tage)',p?3:+(c.lasts??3).toFixed(1))}${fld('fx','Papers und Filter pro Beutel (€)',c.extra??0)}</div>
   <p style="margin-top:20px;font-weight:700">Tabak pro Zigarette (g)</p><div class="tri">${SIZES.map((s,i)=>fld('fz'+i,s,(c.sizes||[.5,.75,1])[i])).join('')}</div><p class="sm mut" style="margin-top:6px">0,75 g ist der Median bei Selbstgedrehten in Europa (${src('rollg')}).</p></div>`},
 alkohol(c){const q=c.mode==='quit';return sel('fm','Dein Weg',c.mode||'less',[['less','Weniger trinken'],['quit','Ganz verzichten, auch auf Zeit']])
   +`<div id="lessf" ${q?'hidden':''}>${sel('fw','Weniger pro Woche',c.step??10,STEP)}</div><div id="quitf" ${q?'':'hidden'}>${period(c)}</div>`
-  +fld('fs','Letztes Getränk vor dem Start',loc(c.start||Date.now()),dtA())+`<p class="sm mut" style="margin-top:6px">Ab dem ersten vollen Tag zählen erfasste Tage für deine Ersparnis.</p><div class="two">${fld('fn','Getränke pro Woche bisher',c.n??10)}${sel('fd','Meistens',c.drink||'bier',Object.entries(drinks()).map(([id,d])=>[id,d[0]+' '+d[1]]))}${fld('fe','Früherer Ø-Preis (€ · optional)',c.price??'')}${fld('fg','Tagesgrenze (g), 0 = keine',c.limit??0)}</div><p class="sm mut" style="margin-top:14px">Trinkst du täglich viel? Dann hör nicht allein abrupt auf, sondern sprich vorher mit einer Ärztin oder einem Arzt.</p>`}};
+  +trackingField(c,'Letztes Getränk vor dem Start')+`<p class="sm mut" style="margin-top:6px">Ab dem ersten vollen Tag zählen erfasste Tage für deine Ersparnis.</p><div class="two">${fld('fn','Getränke pro Woche bisher',c.n??10)}${sel('fd','Meistens',c.drink||'bier',Object.entries(drinks()).map(([id,d])=>[id,d[0]+' '+d[1]]))}${fld('fe','Früherer Ø-Preis (€ · optional)',c.price??'')}${fld('fg','Tagesgrenze (g), 0 = keine',c.limit??0)}</div><p class="sm mut" style="margin-top:14px">Trinkst du täglich viel? Dann hör nicht allein abrupt auf, sondern sprich vorher mit einer Ärztin oder einem Arzt.</p>`}};
+function trackingField(c,label){
+  if(onb&&extras.askFirstDay)return '';
+  return fld('fs',firstDay()?'Erfassungsbeginn':label,loc(c.start||Date.now()),dtA()+(firstDay()?' min="'+firstDay()+'T00:00"':''))
+}
 const dval=i=>$('#'+i)?.value?+new Date($('#'+i).value+'T00:00'):0;
 function perVals(){let a=dval('ff1'),b=dval('ff2');if(b&&!a)a=day(Date.now());if(a&&!b)a=0;if(a>b)[a,b]=[b,a];return{from:a,until:b}}
-function readCfg(k){const v=i=>$('#'+i).value,now=Date.now(),b={u:now,start:Math.min(now,+new Date(v('fs'))||now),mode:v('fm'),step:v('fw')};
+function readCfg(k){const v=i=>$('#'+i).value,now=Date.now(),b={u:now,start:Math.max(boundary(),Math.min(now,+new Date($('#fs')?.value)||now)),mode:v('fm'),step:v('fw')};
   if(k==='rauchen'){const p=v('fu')==='st',sp=num(v('sp'),1,1000,20);Object.assign(b,{unit:v('fu'),extra:p?0:v('fx'),stop:dval('fq'),sizes:[0,1,2].map(i=>v('fz'+i)),pouch:p?sp:v('fp'),price:v(p?'se':'fe'),lasts:p?sp/num(v('sd'),.1,200,15):v('fl')})}
   else Object.assign(b,{n:v('fn'),drink:v('fd'),price:v('fe'),catalog:catalog(),favorite:cfg(k)?.favorite,limit:v('fg'),...(b.mode==='quit'?perVals():{from:0,until:0})});
   S.c[k]=cleanC(k,b)}
+// Nur in der Scriptable-Ansicht. Die WebView wartet auf einen entsperrten,
+// gespeicherten Stand. Beim Sperren werden offene Übergaben nicht bestätigt.
+let deviceStatus='Kein Abgleich · Über das Widget öffnen',deviceId=null,widgetWait=null,widgetDirty=false;
+function reportDevice(text){
+  deviceStatus=text;
+  const el=$('#deviceStatus');if(el)el.textContent=text
+}
+const deviceAvailable=()=>deviceId&&active&&!locking&&!onb&&!document.hidden&&stored&&!dlg.open&&!expired(Date.now());
+function signalWidget(){
+  if(!deviceId)return;
+  widgetDirty=true;
+  if(!widgetWait||!deviceAvailable())return;
+  const resolve=widgetWait;widgetWait=null;widgetDirty=false;
+  reportDevice('Widget wird abgeglichen …');resolve({firstDay:firstDay()})
+}
+function widgetTotals(td){
+  const today=k=>list(k).filter(e=>e.t>=td&&e.t<day(td,1));
+  return [today('rauchen').length,Math.round(today('alkohol').reduce((s,e)=>s+val(e),0)*10)/10,today('liegestuetze').reduce((s,e)=>s+e.n,0)]
+}
+if(deviceView)window.klarDevice=Object.freeze({
+  connect(id,paired){
+    if(active||deviceId||typeof id!=='string'||!/^[0-9a-f-]{36}$/i.test(id)||!$('#unlock'))return 'unsupported';
+    if(paired&&!lastRaw)return 'missing';
+    deviceId=id;
+    reportDevice('Abgleich nach dem Entsperren');
+    return 'ready'
+  },
+  wait(resolve){widgetWait=resolve;if(widgetDirty)signalWidget()},
+  async sync(packet){
+    await writes;
+    if(!deviceAvailable()||key(Date.now())!==packet.date){widgetDirty=true;return {retry:true}}
+    if(extras.widgetLink&&extras.widgetLink!==deviceId){
+      reportDevice('Abgleich gestoppt · Diese Daten gehören zu einer anderen Verbindung.');return null
+    }
+    const enabled=MODS.map(([k])=>mods().includes(k)&&!!(k==='liegestuetze'||cfg(k)));
+    const pending=[],all=[];
+    for(const batch of packet.batches){
+      if(waiting()||batch.date<firstDay())continue;
+      try{
+        const {rows}=widgetBatch(batch);
+        for(const row of rows){
+          if(enabled[MODS.findIndex(([k])=>k===row.e.k)])all.push(row);
+          else if(!pending.includes(batch.date))pending.push(batch.date)
+        }
+      }catch{pending.push(batch.date)}
+    }
+    const first=!extras.widgetLink;
+    extras.widgetLink=deviceId;
+    for(const {id,e} of all){
+      if(Object.hasOwn(S.e,id))continue;
+      setZero(e.k,e.t,false);S.e[id]={...e,u:Date.now()}
+    }
+    if(all.length||first){changed();await writes}
+    if(!deviceAvailable()||key(Date.now())!==packet.date){widgetDirty=true;return {retry:true}}
+    return {date:packet.date,firstDay:firstDay(),values:widgetTotals(day(Date.now())).map((v,i)=>enabled[i]?v:0),enabled,pending}
+  },
+  confirm(n){
+    if(!active)return;
+    reportDevice(n?'Widget · Noch offene Einträge. Bereiche und Datum prüfen.':'Widget abgeglichen · '+time(Date.now())+' Uhr')
+  }
+});
 // Die Widget-Datei ist keine Sicherung. Nur definierte Aktionen, nie Einstellungen
 // oder Bearbeitungen übernehmen. Auch gelöschte IDs bleiben gesperrt.
 function widgetBatch(input){
@@ -1307,9 +1586,9 @@ function widgetBatch(input){
     else if(['bier','wein','spritz'].includes(action))e={t,k:'alkohol',...drinkEntry(action)};
     else if(/^p[1-9]\d{0,3}$/.test(action)&&+action.slice(1)<=2000)e={t,k:'liegestuetze',n:+action.slice(1)};
     else throw Error();
-    if(!Object.hasOwn(S.e,id))rows.push({id,e})
+    if(allowedDay(t)&&!waiting()&&!Object.hasOwn(S.e,id))rows.push({id,e})
   }
-  return {date:input.date,rows,skipped:seen.size-rows.length}
+  return {date:input.date,rows,skipped:seen.size-rows.length,beforeStart:input.date<firstDay()}
 }
 async function previewWidget(input){
   const file=input.files[0],error=$('#widgetError'),session=sheet;
@@ -1323,7 +1602,7 @@ async function previewWidget(input){
 }
 async function commitWidget(button){
   if(sheet?.id!=='widgetPreview'||button.disabled||!stored)return toast('Speicher prüfen und erneut versuchen.');
-  const rows=sheet.arg.rows.filter(({id})=>$('#'+id)?.checked&&!Object.hasOwn(S.e,id));
+  const rows=sheet.arg.rows.filter(({id,e})=>allowedDay(e.t)&&!waiting()&&$('#'+id)?.checked&&!Object.hasOwn(S.e,id));
   if(!rows.length)return toast('Bitte mindestens einen Eintrag wählen.');
   button.disabled=true;
   const now=Date.now(),session=sheet;
@@ -1338,30 +1617,34 @@ async function commitWidget(button){
 }
 const SHEETS={
 widget(){
-  const td=day(Date.now()),today=k=>list(k).filter(e=>e.t>=td&&e.t<day(td,1));
-  const totals=[today('rauchen').length+' Stk.',nf(today('alkohol').reduce((s,e)=>s+val(e),0),1)+' g',nf(today('liegestuetze').reduce((s,e)=>s+e.n,0))];
+  const values=widgetTotals(day(Date.now())),totals=[values[0]+' Stk.',nf(values[1],1)+' g',nf(values[2])];
   return head('Scriptable-Widget')+`
     <button type="button" class="sec" style="margin:0 0 20px" data-open="widgetSetup">Widget einrichten</button>
-    <h3>Einträge übernehmen</h3>
+    <h3>Automatisch abgleichen</h3>
+    <p>${deviceView?'Der Abgleich läuft nach dem Entsperren und nach dem Speichern. Den Stand siehst du unter „Heute“.':'Tippe auf „Klar“ im aktiven Widget. Der Abgleich läuft in der Scriptable-Ansicht. Sie hat einen eigenen Speicher. Für vorhandene Daten brauchst du einmalig eine verschlüsselte Sicherung.'}</p>
+    <details id="manualTransfer" style="margin-top:12px"><summary>Alternativ per Tagesdatei</summary>
     <p>Das Widget führt eine eigene Tagesliste. Starte das Skript in Scriptable und wähle „Für Klar sichern“.</p>
     <p class="sm mut" style="margin-top:10px">Die Tagesdatei enthält Uhrzeiten und Mengen im Klartext. Nur „Auf meinem iPhone“ sichern. Wähle hier ausschließlich eine eigene Widget-Datei.</p>
     <button class="cta" type="button" data-do="widgetFile">Tagesdatei prüfen</button>
-    <input id="widgetFile" type="file" accept=".json,application/json,text/plain" hidden><p id="widgetError" role="alert"></p>
+    <input id="widgetFile" type="file" accept=".json,application/json,text/plain" hidden><p id="widgetError" role="alert"></p></details>
     <section style="margin:18px 0;padding:16px;background:var(--soft);border-radius:18px"><h3>Heute in Klar</h3>
     ${MODS.map(([k,n],i)=>`<p class="row" style="margin-top:8px">${n}<b>${totals[i]}</b></p>`).join('')}</section>
-    <p class="sm mut">Optional nach der Übernahme diese drei Gesamtwerte in Scriptable unter „Tagesstand abgleichen“ eintragen. Das Widget zählt danach neue Einträge dazu.</p>`
+    <p class="sm mut">iOS bestimmt, wann die neue Anzeige im Widget erscheint. Bei einem Tipp auf eine Plus-Taste rendert Scriptable die Werte neu.</p>`
 },
-widgetSetup(){return head('Widget einrichten')+`
+widgetSetup(standalone=false){return (standalone?'<h1 style="font-size:26px;margin:12px 0">Klar 1.4 · Widget einrichten</h1>':head('Widget einrichten'))+`
   <p>1. Installiere Scriptable auf dem iPhone. Für die Tasten brauchst du iOS 17 oder neuer und eine aktuelle Scriptable-Version.</p>
-  <p style="margin-top:12px">2. Kopiere das Skript, lege in Scriptable mit + ein neues Skript „Klar“ an, füge den Code ein und speichere es.</p>
+  <p style="margin-top:12px">2. Kopiere das Skript. Öffne in Scriptable dein Klar-Skript oder lege mit + ein neues an. Füge den vollständigen Code ein und speichere ihn unter „Klar“. Bei einem Update ersetzt du nur den bisherigen Klar-Code.</p>
   <button type="button" class="sec" data-do="widgetCopy">Skript kopieren</button>
   <p class="sm mut" id="copyResult" role="status"></p>
   <details id="widgetCode"><summary>Quelltext anzeigen</summary><textarea id="scriptText" rows="6" aria-label="Scriptable-Code" readonly spellcheck="false">${esc($('#widgetScript').content.textContent)}</textarea></details>
   <p style="margin-top:16px">3. Füge dem Home-Bildschirm ein mittleres Scriptable-Widget hinzu. Wähle unter „Widget bearbeiten“ das Skript „Klar“. Ohne Parameter testest du mit Beispielen.</p>
   <p style="margin-top:12px">4. Für eigene Werte gib als Parameter <b>aktiv</b> ein. Die Tageswerte sind auf dem Home-Bildschirm sichtbar. Die Einträge liegen separat im Scriptable-Schlüsselbund. Andere Skripte in Scriptable können sie lesen.</p>
-  <p class="sm mut" style="margin-top:12px">Das Widget braucht dein Passwort nie. In Scriptable kannst du Getränk, Wiederholungen und Ziel ändern. iOS entscheidet, wann es die Anzeige aktualisiert.</p>
-  <button type="button" class="sec" data-open="widget">Zurück zum Abgleich</button>`},
-widgetPreview({date,rows,skipped}){
+  <p style="margin-top:12px">5. Tippe auf die Überschrift „Klar“ im Widget oder starte das Skript und wähle „Klar öffnen &amp; abgleichen“. Bestätige die Verbindung einmal. Nutze danach diese Ansicht für alle Einträge.</p>
+  <p style="margin-top:12px">Hast du schon Daten in Safari oder der Home-Bildschirm-App? Sichere sie dort zuerst verschlüsselt. Wähle beim Einrichten in Scriptable „Ich habe schon eine Sicherung“. Prüfe deine Daten nach erneutem Öffnen.</p>
+  <p class="sm mut" style="margin-top:12px">Das Widget braucht dein Passwort nie. Die Ansicht in Scriptable lädt die Programmdateien online. Der Abgleich bleibt auf deinem Gerät. iOS entscheidet, wann die Anzeige aktualisiert wird.</p>
+  ${standalone?'':'<button type="button" class="sec" data-open="widget">Zurück zum Abgleich</button>'}`},
+widgetPreview({date,rows,skipped,beforeStart}){
+  if(beforeStart)return head('Vor dem Start')+`<p>Diese Einträge liegen vor dem ${startLabel()}. Die Datei bleibt unverändert.</p><button type="button" class="sec" data-open="widget">Zurück</button>`;
   return head('Einträge prüfen')+`<p>${date.split('-').reverse().join('.')} · ${rows.length} neu · ${skipped} bereits verarbeitet</p>
     <p class="sm mut">Bereits übernommene, bearbeitete und gelöschte Einträge bleiben unverändert. Manuell doppelt erfasste Einträge bitte abwählen.</p>
     <ul class="log">${rows.map(({id,e})=>{
@@ -1375,8 +1658,8 @@ widgetPreview({date,rows,skipped}){
 journal(t){
   const td=day(Date.now()),today=t===td,events=eventsOn(t);
   return head(today?'Heute':t===day(td,-1)?'Gestern':dstr(t))+
-    `<div class="paging"><button type="button" aria-label="Voriger Tag" data-journal="${day(t,-1)}">${icon('M15 5l-7 7 7 7')}</button>
-      <input type="date" id="journalDate" aria-label="Tag wählen" value="${key(t)}" min="1970-01-02" max="${key(td)}">
+    `<div class="paging"><button type="button" aria-label="Voriger Tag" data-journal="${day(t,-1)}" ${allowedDay(day(t,-1))?'':'disabled'}>${icon('M15 5l-7 7 7 7')}</button>
+      <input type="date" id="journalDate" aria-label="Tag wählen" value="${key(t)}" min="${firstDay()||'1970-01-02'}" max="${key(td)}">
       <button type="button" aria-label="Nächster Tag" data-journal="${day(t,1)}" ${today?'disabled':''}>${rightIcon}</button></div>
       ${events.length?eventRows(events):'<p class="sm mut">Für diesen Tag gibt es noch keine Einträge.</p>'}
       <h3 style="margin-top:22px">Nachtragen</h3><div class="chips">
@@ -1432,7 +1715,7 @@ catchup(){
 edit(id){
   const e=S.e[id],k=e.k,sm=k==='rauchen',al=k==='alkohol';
   return head('Eintrag bearbeiten')+
-    fld('when','Datum und Uhrzeit',loc(e.t),dtA())+
+    fld('when','Datum und Uhrzeit',loc(e.t),dtA()+(firstDay()?' min="'+firstDay()+'T00:00"':''))+
     (sm&&!packs()?fld('amount','Tabak (g)',e.g,'type="number" step="any" min="0.05" max="5" inputmode="decimal"'):
     al?`<label for="drink">Getränk</label><select id="drink"><option value="${e.d}" selected>${desc(e)} · bisher</option>${opts('',e.d)}</select>`:
     k==='liegestuetze'?fld('amount','Wiederholungen',e.n,'type="number" min="1" max="2000" inputmode="numeric"'):'')+
@@ -1458,21 +1741,24 @@ settings(){const c=cfg(tab)||{};let o='';
   ${sel('awayMinutes','Beim App-Wechsel',awayMinutes(),[[0,'Sofort'],[1,'Nach 1 Minute'],[5,'Nach 5 Minuten']])}
   <p class="sm mut">Im Hintergrund wird die Ansicht sofort verdeckt. Speichere offene Formulare vor dem Sperren.</p>
   <button type="button" class="sec" data-do="lock">Jetzt sperren</button>
-  <h2 style="margin-top:32px">Daten · Klar 1.3</h2>
+  <h2 style="margin-top:32px">Klar 1.4</h2>
+  ${deviceView?'<p class="sm mut">Beim Öffnen über Scriptable lädt Klar die Web-App erneut. Für neue Widget-Funktionen das Skript in Scriptable aktualisieren.</p>':`<p class="sm mut" id="versionHelp" role="status">${updateStatus}</p>
+  <button type="button" class="sec" data-do="checkVersion">${updateReady?'Update laden und neu entsperren':'Nach Updates suchen'}</button>`}
+  <h2 style="margin-top:32px">Daten</h2>
   <p class="sm" style="margin-bottom:8px">${lsGet('tracker.app.bak')?'Zuletzt als gesichert markiert am '+dstr(lsGet('tracker.app.bak')):'Noch keine Sicherung bestätigt.'}</p><p class="sm mut">${stored?'Verschlüsselt im Browser.':'Speichern fehlgeschlagen!'} Vor dem Löschen der Browserdaten eine aktuelle Datei sichern. Nur die Datei bleibt erhalten.</p><button type="button" class="sec" data-do="export">Verschlüsselte Datei sichern</button><button type="button" class="sec" data-do="import">Sicherung oder alte Daten laden</button>${tab==='heute'?'':'<button type="button" class="sec" data-do="wipe" style="color:var(--bad)">Alle Einträge dieser Seite löschen</button>'}<input type="file" id="ff" accept=".json,application/json,text/plain" hidden>`},
 stop(){return tab==='alkohol'?head('Ganz verzichten')+'<p>Ab jetzt zählt die Uhr seit deinem letzten Getränk. Du kannst auch einen Zeitraum wählen. Alle Einträge bleiben erhalten.</p>'+period({})+'<p class="sm mut" style="margin-top:14px">Trinkst du täglich viel? Dann hör nicht allein abrupt auf, sondern sprich vorher mit einer Ärztin oder einem Arzt.</p><button class="cta" data-save="stop">Ich verzichte</button><button type="button" class="sec" data-close>Noch nicht</button>':head('Ganz aufhören')+'<p>Ab jetzt zählt die Uhr seit deiner letzten Zigarette, und du siehst dein nächstes Gesundheitsziel. Alle Einträge bleiben erhalten. In den Einstellungen kannst du jederzeit zurück zum Reduzieren.</p><button class="cta" data-save="stop">Ich höre jetzt auf</button><button type="button" class="sec" data-close>Noch nicht</button>'},
 crave(a){return head('Das geht vorbei')+`<p>Verlangen dauert meist nur wenige Minuten. <span class="src">${src('crav')}</span></p>${reason()?`<p style="margin-top:8px">Dein Grund: <b>${esc(reason())}</b></p>`:''}<div class="lungs"><i style="animation-delay:-${(Date.now()-a.s)/1e3}s"></i><i style="animation-delay:-${(Date.now()-a.s)/1e3}s"></i><p><b id="br"></b><span id="cd"></span></p></div><p style="font-weight:600">Was hat es ausgelöst?</p>${chips(a.w,'cw')}<button class="cta" data-save="won">Geschafft</button><button type="button" class="sec" data-do="smoked">Doch geraucht</button>`},
 day(t){const l=[...(byDay(tab)[key(t)]||[]),...(tab==='rauchen'?byDay('verlangen')[key(t)]||[]:[])].sort((a,b)=>a.t-b.t),now=Date.now(),d=key(t)===key(now)?now:day(t)+20*H;
   const what=tab==='rauchen'&&packs()?'<input type="hidden" id="aw" value="0.75">':tab==='rauchen'?`<div><label for="aw">Größe</label><select id="aw">${SIZES.map((s,i)=>`<option value="${(cfg(tab)?.sizes||[.5,.75,1])[i]}" ${i===1?'selected':''}>${s}</option>`).join('')}</select></div>`:tab==='alkohol'?`<div><label for="aw">Getränk</label><select id="aw">${opts('bier')}</select></div>`:fld('aw','Wiederholungen',10,'type="number" inputmode="numeric" min="1"');
-  return head(dstr(t))+zeroControls(tab,t)+(l.length?`<ul class="log">${l.map(e=>`<li><button type="button" class="editrow" data-edit="${e.id}"><span>${time(e.t)}</span><b>${desc(e)}${e.w?'<small>'+esc(TR[e.w])+'</small>':''}${e.note?'<small>'+esc(e.note)+'</small>':''}</b>Bearbeiten</button></li>`).join('')}</ul>`:'<p class="mut">Kein Eintrag an diesem Tag.</p>')+`<div class="two">${what}${fld('at','Uhrzeit',time(d),'type="time"')}</div><button class="cta" data-save="entry">Eintragen</button>`},
+  return head(dstr(t))+zeroControls(tab,t)+(l.length?`<ul class="log">${l.map(e=>`<li><button type="button" class="editrow" data-edit="${e.id}"><span>${time(e.t)}</span><b>${desc(e)}${e.w?'<small>'+esc(TR[e.w])+'</small>':''}${e.note?'<small>'+esc(e.note)+'</small>':''}</b>Bearbeiten</button></li>`).join('')}</ul>`:'<p class="mut">Kein Eintrag an diesem Tag.</p>')+`<div class="two">${what}${fld('at','Uhrzeit',firstDay()?'':time(d),'type="time"')}</div><button class="cta" data-save="entry">Eintragen</button>`},
 paste(){return head('Sicherung laden')+'<p>Die Einträge werden zusammengeführt. Einstellungen aus der Datei werden übernommen. Alte JSON-Dateien können unverschlüsselt sein.</p><label for="bp">Passwort der Datei (bei alten Dateien leer lassen)</label><input id="bp" type="password" autocomplete="off"><button type="button" class="sec" data-do="file">Datei auswählen</button><input type="file" id="ff" accept=".json,application/json,text/plain" hidden><p id="fileError" role="alert"></p>'},
 backup(){return head('Verschlüsselte Sicherung')+'<p>Wähle „In Dateien sichern“ → „Auf meinem iPhone“. Vermeide iCloud Drive und andere Apps. Die Datei enthält den aktuellen Stand. Zum Öffnen brauchst du dein Klar-Passwort.</p><button type="button" class="cta" id="saveFile">Datei sichern</button><button type="button" class="sec" hidden id="alternative">Verschlüsselte Textdatei sichern</button><p id="result" role="status"></p><button type="button" class="sec" hidden id="saved">Ich habe die Datei gesichert</button>'}};
 let th;
 function toast(m,undo){const e=$('#toast'),b=$('button',e);$('span',e).textContent=m;b.hidden=!undo;b.onclick=()=>{undo();e.classList.remove('on')};e.classList.add('on');(dlg.open?dlg:document.body).append(e);clearTimeout(th);th=setTimeout(()=>e.classList.remove('on'),undo?6000:3000)}
-dlg.addEventListener('close',()=>{document.body.append($('#toast'));sheet=null;dlg.innerHTML=''});
+dlg.addEventListener('close',()=>{document.body.append($('#toast'));sheet=null;dlg.innerHTML='';if(widgetDirty)signalWidget()});
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 function why(id,w){const{w:_,...o}=S.e[id];S.e[id]={...o,...(w?{w}:{}),u:Date.now()};changed()}
-function add(o,m){const {id,undo}=put(o);toast(m,undo);return id}
+function add(o,m){const saved=put(o);if(!saved)return;toast(m,saved.undo);return saved.id}
 function importText(s){let d;try{d=JSON.parse(s)}catch{return toast('Das sind keine gültigen Daten')}
   if(!d||typeof d!=='object')return toast('Das sind keine gültigen Daten');
   let o=d;if(!d.e){const m={};
@@ -1495,6 +1781,11 @@ function importText(s){let d;try{d=JSON.parse(s)}catch{return toast('Das sind ke
     }
   }
   const ok=merge(o.e,o.c);
+  if(ok&&onb){
+    const date=settings?.firstDay;
+    if(typeof date==='string'&&/^\d{4}-\d\d-\d\d$/.test(date)&&key(+new Date(date+'T00:00'))===date)extras.firstDay=date;
+    if(!needOnb()||firstDay())delete extras.askFirstDay
+  }
   if(ok)for(const e of Object.values(S.e)){
     if(!e.x&&['rauchen','alkohol','liegestuetze'].includes(e.k)&&!S.e[zeroId(e.k,e.t)]?.x)setZero(e.k,e.t,false)
   }
@@ -1542,9 +1833,13 @@ async function loadFile(input){
 }
 
 document.addEventListener('click',e=>{
-  if(!active)return;
   const b=e.target.closest('button,[data-day]');if(!b||b.closest('#toast'))return;const d=b.dataset;
+  if(!active&&!(location.search==='?widget=14'&&d.do==='widgetCopy'))return;
   if(d.do==='lock'||d.do==='lockNow')return lockApp();
+  if(d.begin==='today'||d.begin==='tomorrow')return beginTracking(d.begin==='tomorrow');
+  if(waiting()&&d.do!=='export'&&!('close'in d))return;
+  for(const stamp of [d.journal,d.date,d.day,d.zero])if(stamp&&!allowedDay(+stamp))return hintStart();
+  if(d.do==='checkVersion')return updateReady?applyUpdate():checkUpdate(true);
   if(d.do==='widgetFile')return $('#widgetFile').click();
   if(d.do==='widgetCommit')return commitWidget(b);
   if(d.do==='widgetCopy'){
@@ -1620,6 +1915,7 @@ document.addEventListener('change',e=>{const v=e.target.value;
   if(e.target.id==='journalDate'&&e.target.validity.valid&&v)show('journal',dval('journalDate'));
   if(e.target.id==='drink')$('#cost').value=e.target.selectedIndex===0?S.e[sheet.arg].cost??'':catalog()[v]?.price??'';if(e.target.id==='fm'){$('#lessf').hidden=v==='quit';if($('#quitf'))$('#quitf').hidden=v!=='quit'}if(e.target.id==='fu'){$('#ust').hidden=v!=='st';$('#ug').hidden=v==='st'}});
 document.addEventListener('submit',e=>{e.preventDefault();if(!active)return;const s=e.submitter?.dataset.save||$('[data-save]',e.target)?.dataset.save,v=i=>$('#'+i).value,now=Date.now();
+  if(waiting()&&!onb)return hintStart();
 
   if(s==='training'){
     const n=+v('trainingGoal');
@@ -1643,6 +1939,7 @@ document.addEventListener('submit',e=>{e.preventDefault();if(!active)return;cons
   if(s==='edit'){
     const id=sheet.arg,old=S.e[id],t=+new Date(v('when'));
     if(!Number.isFinite(t)||t<=0||t>now||loc(t)!==v('when'))return toast('Bitte einen gültigen Zeitpunkt bis jetzt wählen.');
+    if(!allowedDay(t))return hintStart();
     const updated={...old,u:now,t:loc(old.t)===v('when')?old.t:t,note:v('note').trim()};
     if($('#amount')){
       const n=+v('amount');
@@ -1666,12 +1963,22 @@ document.addEventListener('submit',e=>{e.preventDefault();if(!active)return;cons
     return toast(cfg(old.k)&&t<cfg(old.k).start?'Vor dem Start · zählt nicht zur Ersparnis':'Änderung übernommen')
   }
   if(s==='won'){const w=sheet.arg.w;dlg.close();return add({k:'verlangen',t:now,...(w?{w}:{})},'Stark! Du hast widerstanden.')}
-  if(s==='ob'){const k=obSteps()[Math.min(onb.step,obSteps().length-1)];if(k==='warum'){setApp({why:readWhy(),goal:readGoal(),done:1});onb=null;tab='heute';navigator.storage?.persist?.().catch(()=>{})}else{if(k==='wahl')setApp({done:0});else readCfg(k);onb.step++}changed();scrollTo(0,0);return}
+  if(s==='ob'){
+    const k=obSteps()[Math.min(onb.step,obSteps().length-1)];
+    if(k==='warum'){
+      setApp({why:readWhy(),goal:readGoal(),done:extras.askFirstDay?0:1});
+      if(extras.askFirstDay)onb.step++;
+      else{onb=null;tab='heute';navigator.storage?.persist?.().catch(()=>{})}
+    }else{if(k==='wahl')setApp({done:0});else readCfg(k);onb.step++}
+    changed();scrollTo(0,0);return
+  }
   if(s==='why'){setApp({why:readWhy()});dlg.close();changed();return toast('Gespeichert')}
   if(s==='save'){setApp({goal:readGoal()});dlg.close();changed();return toast('Gespeichert')}
   if(s==='stop'){S.c[tab]={...S.c[tab],mode:'quit',...(tab==='alkohol'?perVals():{}),u:now};dlg.close();changed();scrollTo(0,0);return toast('Du schaffst das')}
   if(s==='cfg'){readCfg(tab);review=false;dlg.close();changed();scrollTo(0,0);toast('Gespeichert')}
   if(s==='entry'){const[h,m]=v('at').split(':').map(Number),b=new Date(day(sheet.arg));b.setHours(h||0,m||0);const w=v('aw');let t=Math.min(now,+b);
+    if(!allowedDay(sheet.arg)||!allowedDay(t))return hintStart();
+    if(firstDay()&&(!v('at')||+b>now||time(+b)!==v('at')||key(+b)!==key(sheet.arg)))return toast('Bitte die tatsächliche Uhrzeit bis jetzt angeben.');
     const n=Math.round(num(w,0,2000,0));if(tab==='liegestuetze'&&!n)return toast('Bitte eine Anzahl eingeben');
     if(cfg(tab)&&t<cfg(tab).start&&tab!=='liegestuetze')toast('Liegt vor deinem Start, zählt nicht zur Ersparnis');
     const a=sheet.arg;put({k:tab,t,...(tab==='rauchen'?{g:+w}:tab==='alkohol'?drinkEntry(w):{n})});show('day',a)}});
@@ -1684,22 +1991,74 @@ function start(){
   if(needOnb())onb={step:0};
   render();
   if(review)show('settings');
+  signalWidget();
   if(initialized)return;initialized=true;
   addEventListener('hashchange',route);
 
-  setInterval(tick,1000);let td=key(Date.now());setInterval(()=>{if(td!==key(Date.now())){td=key(Date.now());refresh()}},3e4);
+  setInterval(tick,1000);let td=key(Date.now());setInterval(()=>{if(td!==key(Date.now())){td=key(Date.now());refresh();signalWidget()}},3e4);
+}
+// Nur Programmdateien erneuern. Keine offenen Formulare automatisch neu laden.
+const sw=deviceView?null:navigator.serviceWorker,build=$('meta[name="klar-build"]').content;
+let updateReady=false,checking=false,checkAt=0;
+let updateStatus='Klar sucht beim Öffnen online nach Updates. Deine Einträge bleiben auf dem Gerät.';
+function updateControls(){
+  const b=$('[data-do="checkVersion"]'),locked=$('#lockedUpdate');
+  if(locked)locked.hidden=!updateReady||!!emergency;
+  if(!b)return;
+  b.disabled=checking&&!updateReady;
+  b.textContent=updateReady?'Update laden und neu entsperren':checking?'Suche läuft …':'Nach Updates suchen';
+  $('#versionHelp').textContent=updateStatus
+}
+async function applyUpdate(){
+  if(!updateReady||locking||emergency||$('#unlock .cta')?.disabled)return;
+  if(!stored)return toast('Speichern fehlgeschlagen. Bitte zuerst eine Datei sichern.');
+  if(active)await lockApp();
+  if(!active&&!locking&&stored&&!emergency)location.reload()
+}
+async function inspectWorker(worker,explicit=false){
+  if(!worker||worker.state!=='activated')return;
+  const channel=new MessageChannel();
+  const id=await new Promise(resolve=>{
+    const timer=setTimeout(()=>resolve(null),3000);
+    channel.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data)};
+    worker.postMessage('klar-version',[channel.port2])
+  }).finally(()=>channel.port1.close());
+  if(worker!==sw.controller)return;
+  if(typeof id==='string'&&/^[a-f0-9]{14}$/.test(id)){
+    updateReady=id!==build;
+    if(updateReady)updateStatus='Update bereit. Beim nächsten Laden öffnet Klar die neue Version.';
+    else if(explicit)updateStatus='Klar ist aktuell.';
+  }else if(explicit&&!updateReady)updateStatus='Stand unbekannt. Bitte später erneut prüfen.';
+  updateControls()
+}
+async function checkUpdate(explicit=false){
+  if(checking||updateReady)return;
+  if(!sw||!navigator.onLine){updateStatus='Update-Prüfung derzeit nicht verfügbar.';updateControls();return}
+  if(!explicit&&Date.now()-checkAt<60000)return;
+  checkAt=Date.now();checking=true;updateControls();
+  try{
+    const current=await sw.getRegistration();
+    const r=current||await sw.register('sw.js',{updateViaCache:'none'});
+    if(current)await r.update();
+    const next=r.installing||r.waiting;
+    if(next){
+      updateStatus='Update wird vorbereitet …';
+      next.addEventListener('statechange',()=>{
+        if(next.state==='redundant'&&!updateReady){updateStatus='Update unvollständig. Bitte später erneut prüfen.';updateControls()}
+        if(next.state==='activated')inspectWorker(next,explicit).catch(()=>{})
+      })
+    }else await inspectWorker(r.active,explicit)
+  }catch{if(!updateReady)updateStatus='Prüfung fehlgeschlagen. Bitte später mit Internetverbindung erneut versuchen.'}
+  finally{checking=false;updateControls()}
 }
 unlockScreen();
+if(sw){
+  sw.addEventListener('controllerchange',()=>inspectWorker(sw.controller).catch(()=>{}));
+  addEventListener('online',()=>checkUpdate(true));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+  checkUpdate()
 }
-</script>
-<script>
-/* Offline-Speicher und Aktualisierung: eine neue Fassung lädt im Hintergrund und erscheint beim nächsten Öffnen */
-if('serviceWorker'in navigator){const sw=navigator.serviceWorker;
-  const register=()=>sw.register('sw.js').catch(()=>{});
-  register();
-  addEventListener('online',register);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;
-    sw.getRegistration().then(r=>r?r.update():register()).catch(()=>{})})}
+}
 </script>
 </body>
 </html>
